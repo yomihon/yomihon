@@ -360,7 +360,7 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                         .padding(top = MaterialTheme.padding.extraSmall),
                 )
             }
-            DownloadQueueItemMenu(
+            QueueItemMenu(
                 canMoveToTop = canMoveToTop,
                 canMoveToBottom = canMoveToBottom,
                 onMove = onMove,
@@ -387,7 +387,7 @@ private fun ReorderableCollectionItemScope.DragHandle(onDragStarted: () -> Unit,
 }
 
 @Composable
-private fun DownloadQueueItemMenu(
+internal fun QueueItemMenu(
     canMoveToTop: Boolean,
     canMoveToBottom: Boolean,
     onMove: (toTop: Boolean) -> Unit,
