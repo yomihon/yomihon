@@ -37,8 +37,8 @@ android {
     defaultConfig {
         applicationId = "app.yomihon"
 
-        versionCode = 28
-        versionName = "0.4.3"
+        versionCode = 29
+        versionName = "0.4.4"
 
         buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
@@ -298,7 +298,6 @@ dependencies {
 
     // UI libraries
     implementation(libs.material)
-    implementation(libs.flexibleAdapter)
     implementation(libs.photoView)
     implementation(libs.directionalViewPager) {
         exclude(group = "androidx.viewpager", module = "viewpager")
@@ -341,6 +340,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.sqlite.bundled)
     androidTestImplementation(libs.core.ktx)
     androidTestImplementation(libs.runner)
     androidTestImplementation(libs.kotlinx.coroutines.test)

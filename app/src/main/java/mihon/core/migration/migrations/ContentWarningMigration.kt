@@ -15,7 +15,7 @@ class ContentWarningMigration(
     private val preferenceStore: PreferenceStore,
     private val sourcePreferences: SourcePreferences,
 ) : Migration {
-    override val version: Float = 30f
+    override val version: Float = 29f
 
     override suspend fun invoke(migrationContext: MigrationContext): Boolean {
         val showNsfwSource = preferenceStore.getBoolean("show_nsfw_source", true)
