@@ -1,6 +1,5 @@
 package mihon.data.ocr
 
-import android.content.Context
 import android.graphics.Bitmap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +17,6 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString.Companion.toByteString
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -64,8 +61,7 @@ internal data class OwOcrResult(
  * OCR engine that communicates with a self-hosted OwOCR WebSocket endpoint.
  * Sends cropped bitmap images and receives recognized text.
  */
-internal class OwOcrEngine(context: Context) : OcrEngine {
-    private val ocrPreferences = Injekt.get<OcrPreferences>()
+internal class OwOcrEngine(private val ocrPreferences: OcrPreferences) : OcrEngine {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)

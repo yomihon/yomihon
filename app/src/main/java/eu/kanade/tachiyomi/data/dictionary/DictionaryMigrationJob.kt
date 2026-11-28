@@ -9,6 +9,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
+import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
@@ -21,6 +22,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.app.di.AppGraph
+import mihon.core.metro.metroGraph
 import mihon.domain.dictionary.model.Dictionary
 import mihon.domain.dictionary.model.DictionaryBackend
 import mihon.domain.dictionary.model.DictionaryMigrationStage
@@ -34,8 +37,6 @@ import mihon.domain.dictionary.service.DictionaryStorageGateway
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.io.File
 
 class DictionaryMigrationJob(
@@ -43,11 +44,15 @@ class DictionaryMigrationJob(
     workerParams: WorkerParameters,
 ) : CoroutineWorker(context, workerParams) {
 
-    private val dictionaryRepository: DictionaryRepository = Injekt.get()
-    private val dictionaryLegacyRepository: DictionaryLegacyRepository = Injekt.get()
-    private val migrationStatusRepository: DictionaryMigrationStatusRepository = Injekt.get()
-    private val archiveBuilder: DictionaryArchiveBuilder = Injekt.get()
-    private val dictionaryStorageGateway: DictionaryStorageGateway = Injekt.get()
+    @Inject private lateinit var dictionaryRepository: DictionaryRepository
+
+    @Inject private lateinit var dictionaryLegacyRepository: DictionaryLegacyRepository
+
+    @Inject private lateinit var migrationStatusRepository: DictionaryMigrationStatusRepository
+
+    @Inject private lateinit var archiveBuilder: DictionaryArchiveBuilder
+
+    @Inject private lateinit var dictionaryStorageGateway: DictionaryStorageGateway
     private val notifier = DictionaryMigrationNotifier(context)
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
@@ -72,6 +77,7 @@ class DictionaryMigrationJob(
     }
 
     override suspend fun doWork(): Result {
+        applicationContext.metroGraph<AppGraph>().inject(this)
         setForegroundSafely()
 
         return try {

@@ -11,31 +11,32 @@ import mihon.domain.ocr.interactor.OcrProcessor
 import mihon.domain.ocr.model.OcrImage
 import mihon.domain.ocr.model.OcrModel
 import mihon.domain.ocr.repository.OcrRepository
+import mihon.domain.ocr.service.OcrPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import tachiyomi.core.common.preference.AndroidPreferenceStore
-import tachiyomi.core.common.preference.getEnum
-import tachiyomi.domain.download.service.DownloadPreferences
 import kotlin.time.Duration.Companion.minutes
 
 /**
  * Integration test for OCR repository that runs against the device/emulator assets and native inference libraries.
  */
-@Ignore("Requires real Android runtime/device, potentially lengthy to run.")
 @RunWith(AndroidJUnit4::class)
 class OcrRepositoryImplTest {
     private lateinit var ocrRepository: OcrRepository
     private lateinit var context: Context
     private lateinit var ocrProcessor: OcrProcessor
+    private lateinit var preferences: OcrPreferences
 
     @Before
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
-        ocrRepository = OcrRepositoryImpl(context)
+        preferences = OcrPreferences(AndroidPreferenceStore(context.getSharedPreferences("ocr-test", 0)))
+        preferences.ocrModel().set(OcrModel.LEGACY)
+        preferences.useFallbackModels().set(false)
+        ocrRepository = OcrRepositoryImpl(context, preferences)
         ocrProcessor = OcrProcessor(ocrRepository)
     }
 
@@ -78,8 +79,7 @@ class OcrRepositoryImplTest {
     @Test
     fun ocrFastSpeedTest() = runTest(timeout = 4.minutes) {
         // Switch preference to fast model
-        val prefStore = tachiyomi.core.common.preference.AndroidPreferenceStore(context)
-        prefStore.getEnum("pref_ocr_model", OcrModel.LEGACY).set(OcrModel.FAST)
+        preferences.ocrModel().set(OcrModel.FAST)
 
         // Warm up & measure end-to-end time at the caller level (includes repository init + inference)
         val testCases = listOf(

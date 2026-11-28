@@ -12,16 +12,20 @@ import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.hippo.unifile.UniFile
+import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.TrustedFileDownloader
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.app.di.AppGraph
 import mihon.core.archive.ArchiveReader
+import mihon.core.metro.metroGraph
 import mihon.domain.dictionary.exception.DictionaryImportException
 import mihon.domain.dictionary.interactor.DictionaryInteractor
 import mihon.domain.dictionary.model.DictionaryIndex
@@ -29,8 +33,6 @@ import mihon.domain.dictionary.service.DictionaryParseException
 import mihon.domain.dictionary.service.DictionaryParser
 import mihon.domain.dictionary.service.DictionaryStorageGateway
 import tachiyomi.core.common.util.system.logcat
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.io.File
 
 /**
@@ -42,12 +44,16 @@ class DictionaryImportJob(
     workerParams: WorkerParameters,
 ) : CoroutineWorker(context, workerParams) {
 
-    private val dictionaryInteractor: DictionaryInteractor = Injekt.get()
-    private val dictionaryParser: DictionaryParser = Injekt.get()
-    private val networkHelper: NetworkHelper = Injekt.get()
-    private val dictionaryStorageGateway: DictionaryStorageGateway = Injekt.get()
+    @Inject private lateinit var dictionaryInteractor: DictionaryInteractor
+
+    @Inject private lateinit var dictionaryParser: DictionaryParser
+
+    @Inject private lateinit var networkHelper: NetworkHelper
+
+    @Inject private lateinit var dictionaryStorageGateway: DictionaryStorageGateway
 
     override suspend fun doWork(): Result {
+        applicationContext.metroGraph<AppGraph>().inject(this)
         val uriString = inputData.getString(KEY_URI)
         val urlString = inputData.getString(KEY_URL)
 
@@ -56,7 +62,6 @@ class DictionaryImportJob(
         }
 
         var tempFile: File? = null
-        var importedDictionaryId: Long? = null
 
         return try {
             val archiveFile = withContext(Dispatchers.IO) {
@@ -66,21 +71,18 @@ class DictionaryImportJob(
                 }.also { tempFile = it }
             }
 
-            val outcome = ParcelFileDescriptor.open(archiveFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+            ParcelFileDescriptor.open(archiveFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                 ArchiveReader(pfd).use { reader ->
                     extractAndImportDictionary(reader, archiveFile)
                 }
             }
 
-            importedDictionaryId = outcome.dictionaryId
             Result.success()
         } catch (e: CancellationException) {
             logcat(LogPriority.INFO) { "Dictionary import cancelled" }
-            cleanupPartialImport(importedDictionaryId)
             throw e
         } catch (e: Exception) {
             logImportFailure(e)
-            cleanupPartialImport(importedDictionaryId)
             Result.failure()
         } finally {
             runCatching { tempFile?.delete() }
@@ -124,7 +126,7 @@ class DictionaryImportJob(
     private suspend fun extractAndImportDictionary(
         reader: ArchiveReader,
         archiveFile: File,
-    ): ImportOutcome {
+    ) {
         val indexJson = reader.getInputStream("index.json")?.bufferedReader()?.use { it.readText() }
             ?: throw DictionaryImportException.InvalidArchive("index.json not found in dictionary archive")
 
@@ -145,33 +147,30 @@ class DictionaryImportJob(
             styles = styles,
         )
 
-        val importOutcome = dictionaryStorageGateway.importDictionary(
-            archivePath = archiveFile.absolutePath,
-            dictionaryId = dictionary.id,
-            dictionaryTitle = dictionary.title,
-        )
-        if (!importOutcome.success || importOutcome.storagePath.isNullOrBlank()) {
-            throw DictionaryImportException.ImportFailed("Failed to import dictionary into hoshidicts")
-        }
+        try {
+            val importOutcome = dictionaryStorageGateway.importDictionary(
+                archivePath = archiveFile.absolutePath,
+                dictionaryId = dictionary.id,
+                dictionaryTitle = dictionary.title,
+            )
+            if (!importOutcome.success || importOutcome.storagePath.isNullOrBlank()) {
+                throw DictionaryImportException.ImportFailed("Failed to import dictionary into hoshidicts")
+            }
 
-        dictionaryInteractor.updateDictionary(
-            dictionary.copy(
-                storagePath = importOutcome.storagePath,
-                storageReady = true,
-            ),
-        )
+            dictionaryInteractor.updateDictionary(
+                dictionary.copy(
+                    storagePath = importOutcome.storagePath,
+                    storageReady = true,
+                ),
+            )
 
-        dictionaryStorageGateway.refreshSearchSession()
-
-        return ImportOutcome(
-            dictionaryId = dictionary.id,
-        )
-    }
-
-    private suspend fun cleanupPartialImport(dictionaryId: Long?) {
-        if (dictionaryId != null) {
-            runCatching { dictionaryInteractor.deleteDictionary(dictionaryId) }
-            runCatching { dictionaryStorageGateway.clearDictionaryStorage(dictionaryId) }
+            dictionaryStorageGateway.refreshSearchSession()
+        } catch (error: Exception) {
+            withContext(NonCancellable) {
+                runCatching { dictionaryStorageGateway.clearDictionaryStorage(dictionary.id) }
+                runCatching { dictionaryInteractor.deleteDictionary(dictionary.id) }
+            }
+            throw error
         }
     }
 
@@ -266,8 +265,4 @@ class DictionaryImportJob(
                 }
         }
     }
-
-    private data class ImportOutcome(
-        val dictionaryId: Long,
-    )
 }

@@ -243,8 +243,8 @@ internal object CustomBindings {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun providesOcrRepositoryImpl(context: Context): OcrRepositoryImpl =
-        OcrRepositoryImpl(context)
+    fun providesOcrRepositoryImpl(context: Context, ocrPreferences: OcrPreferences): OcrRepositoryImpl =
+        OcrRepositoryImpl(context, ocrPreferences)
 
     @Provides
     @SingleIn(AppScope::class)
