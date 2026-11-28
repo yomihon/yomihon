@@ -33,8 +33,8 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.BookmarkRemove
 import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.Crop
 import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.materialsymbols.rounded.DocumentScanner
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FileDownloadOff
 import mihon.icons.materialsymbols.rounded.RemoveDone
@@ -177,7 +177,7 @@ fun MangaChapterListItem(
                         }
                         if (hasScanResults) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.Crop,
+                                imageVector = MaterialSymbols.Rounded.DocumentScanner,
                                 contentDescription = stringResource(MR.strings.ocr_preprocess_title),
                                 modifier = Modifier
                                     .sizeIn(

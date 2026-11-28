@@ -14,6 +14,7 @@ import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 import mihon.icons.custommaterialsymbols.rounded.CropOff
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Crop
+import mihon.icons.materialsymbols.rounded.DocumentScanner
 import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -59,7 +60,7 @@ fun ReaderBottomBar(
 
         IconButton(onClick = onClickOcr) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Crop,
+                imageVector = MaterialSymbols.Rounded.DocumentScanner,
                 contentDescription = stringResource(MR.strings.action_ocr),
             )
         }

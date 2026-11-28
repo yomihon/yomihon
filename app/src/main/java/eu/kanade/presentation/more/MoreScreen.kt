@@ -9,15 +9,15 @@ import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import eu.kanade.tachiyomi.ui.more.OcrQueueState
+import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.automirroredrounded.Label
-import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.LibraryBooks
 import mihon.icons.materialsymbols.rounded.CloudOff
-import mihon.icons.materialsymbols.rounded.Crop
+import mihon.icons.materialsymbols.rounded.DocumentScanner
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Eyeglasses2
 import mihon.icons.materialsymbols.rounded.Info
-import mihon.icons.materialsymbols.rounded.LocalLibrary
 import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
@@ -131,7 +131,7 @@ fun MoreScreen(
                             pluralStringResource(MR.plurals.download_queue_summary, count = pending, pending)
                         }
                     },
-                    icon = MaterialSymbols.Rounded.Crop,
+                    icon = MaterialSymbols.Rounded.DocumentScanner,
                     onPreferenceClick = onClickOcrQueue,
                 )
             }
@@ -159,7 +159,7 @@ fun MoreScreen(
             item {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.pref_category_dictionaries),
-                    icon = MaterialSymbols.Rounded.LocalLibrary,
+                    icon = MaterialSymbols.AutoMirroredRounded.LibraryBooks,
                     onPreferenceClick = onClickDictionary,
                 )
             }

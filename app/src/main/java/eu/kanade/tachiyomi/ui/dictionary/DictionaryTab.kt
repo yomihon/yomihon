@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.LocalLibrary
+import mihon.icons.materialsymbols.automirroredrounded.LibraryBooks
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -39,7 +39,7 @@ data object DictionaryTab : Tab {
             return TabOptions(
                 index = 5u,
                 title = stringResource(MR.strings.label_dictionary),
-                icon = rememberVectorPainter(MaterialSymbols.Rounded.LocalLibrary),
+                icon = rememberVectorPainter(MaterialSymbols.AutoMirroredRounded.LibraryBooks),
             )
         }
 

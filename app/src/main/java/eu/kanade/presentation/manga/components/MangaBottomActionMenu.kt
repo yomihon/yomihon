@@ -56,8 +56,8 @@ import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.BookmarkRemove
-import mihon.icons.materialsymbols.rounded.Crop
 import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.materialsymbols.rounded.DocumentScanner
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.MoreVert
@@ -169,7 +169,7 @@ fun MangaBottomActionMenu(
                 if (onOcrClicked != null) {
                     Button(
                         title = stringResource(MR.strings.action_preprocess_ocr),
-                        icon = MaterialSymbols.Rounded.Crop,
+                        icon = MaterialSymbols.Rounded.DocumentScanner,
                         toConfirm = confirm[6],
                         onLongClick = { onLongClickItem(6) },
                         onClick = onOcrClicked,
