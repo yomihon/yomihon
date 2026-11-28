@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrPageIdentity
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrRegionSelection
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
+import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSpread
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
 import kotlinx.coroutines.Dispatchers
@@ -223,9 +224,10 @@ class WebtoonPageHolder(
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
             // Splitting and merging decode the image, which is CPU work
-            val (source, isAnimated) = withContext(Dispatchers.Default) {
-                val source = process(buffer)
-                source to ImageUtil.isAnimatedAndSupported(source)
+            val (source, isAnimated, spread) = withContext(Dispatchers.Default) {
+                val spread = spreadFor(buffer)
+                val source = spread.render(buffer)
+                Triple(source, ImageUtil.isAnimatedAndSupported(source), spread)
             }
             withContext(Dispatchers.Main) {
                 frame.setImage(
@@ -238,7 +240,7 @@ class WebtoonPageHolder(
                     ),
                 )
                 removeErrorLayout()
-                loadCachedOcrResult()
+                loadCachedOcrResult(spread)
             }
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
@@ -248,30 +250,17 @@ class WebtoonPageHolder(
         }
     }
 
-    private fun process(imageSource: BufferedSource): BufferedSource {
+    private fun spreadFor(source: BufferedSource): ReaderSpread {
+        if (!viewer.config.dualPageRotateToFit && !viewer.config.dualPageSplit) return ReaderSpread.Original
+        if (!ImageUtil.isWideImage(source)) return ReaderSpread.Original
         if (viewer.config.dualPageRotateToFit) {
-            return rotateDualPage(imageSource)
-        }
-
-        if (viewer.config.dualPageSplit) {
-            val isDoublePage = ImageUtil.isWideImage(imageSource)
-            if (isDoublePage) {
-                val upperSide = if (viewer.config.dualPageInvert) ImageUtil.Side.LEFT else ImageUtil.Side.RIGHT
-                return ImageUtil.splitAndMerge(imageSource, upperSide)
+            return if (viewer.config.dualPageRotateToFitInvert) {
+                ReaderSpread.Counterclockwise
+            } else {
+                ReaderSpread.Clockwise
             }
         }
-
-        return imageSource
-    }
-
-    private fun rotateDualPage(imageSource: BufferedSource): BufferedSource {
-        val isDoublePage = ImageUtil.isWideImage(imageSource)
-        return if (isDoublePage) {
-            val rotation = if (viewer.config.dualPageRotateToFitInvert) -90f else 90f
-            ImageUtil.rotateImage(imageSource, rotation)
-        } else {
-            imageSource
-        }
+        return if (viewer.config.dualPageInvert) ReaderSpread.LeftAboveRight else ReaderSpread.RightAboveLeft
     }
 
     /**
@@ -292,16 +281,13 @@ class WebtoonPageHolder(
         removeErrorLayout()
     }
 
-    private fun loadCachedOcrResult() {
+    private suspend fun loadCachedOcrResult(spread: ReaderSpread) {
         val currentPage = page ?: return frame.clearCachedOcrResult()
-        val chapterId = currentPage.chapter.chapter.id
-        scope.launch(Dispatchers.IO) {
-            val cachedResult = ocrRepository.getCachedPage(chapterId, currentPage.index)
-            withContext(Dispatchers.Main) {
-                frame.setCachedOcrResult(cachedResult)
-                viewer.activity.syncActiveOcrOverlay()
-            }
+        val result = withContext(Dispatchers.IO) {
+            ocrRepository.getCachedPage(currentPage.chapter.chapter.id, currentPage.index)?.let(spread::mapOcr)
         }
+        frame.setCachedOcrResult(result)
+        viewer.activity.syncActiveOcrOverlay()
     }
 
     /**

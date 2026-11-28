@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrPageIdentity
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrRegionSelection
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
+import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSpread
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
@@ -207,7 +208,8 @@ class PagerPageHolder(
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
             // Splitting, merging and sampling the background decode the image, which is CPU work
             val loadResult = withContext(Dispatchers.Default) {
-                val source = process(item, buffer)
+                val spread = spreadFor(item, buffer)
+                val source = spread.render(buffer)
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
                 val cropRect = if (!isAnimated && viewer.config.imageCropBorders) {
                     ImageUtil.detectBorderCrop(source)
@@ -224,7 +226,7 @@ class PagerPageHolder(
                 } else {
                     null
                 }
-                LoadResult(source, isAnimated, background, panelBitmap, cropRect)
+                LoadResult(source, isAnimated, background, panelBitmap, cropRect, spread)
             }
             withContext(Dispatchers.Main) {
                 setFileCropRect(loadResult.cropRect)
@@ -243,7 +245,7 @@ class PagerPageHolder(
                     pageBackground = loadResult.background
                 }
                 removeErrorLayout()
-                loadCachedOcrResult()
+                loadCachedOcrResult(loadResult.spread)
                 maybeStartPanelDetection(loadResult)
             }
         } catch (e: Throwable) {
@@ -446,56 +448,19 @@ class PagerPageHolder(
         }
     }
 
-    private fun process(page: ReaderPage, imageSource: BufferedSource): BufferedSource {
+    private fun spreadFor(page: ReaderPage, source: BufferedSource): ReaderSpread {
+        if (!viewer.config.dualPageRotateToFit && !viewer.config.dualPageSplit) return ReaderSpread.Original
+        if (page !is InsertPage && !ImageUtil.isWideImage(source)) return ReaderSpread.Original
         if (viewer.config.dualPageRotateToFit) {
-            return rotateDualPage(imageSource)
-        }
-
-        if (!viewer.config.dualPageSplit) {
-            return imageSource
-        }
-
-        if (page is InsertPage) {
-            return splitInHalf(imageSource)
-        }
-
-        val isDoublePage = ImageUtil.isWideImage(imageSource)
-        if (!isDoublePage) {
-            return imageSource
-        }
-
-        onPageSplit(page)
-
-        return splitInHalf(imageSource)
-    }
-
-    private fun rotateDualPage(imageSource: BufferedSource): BufferedSource {
-        val isDoublePage = ImageUtil.isWideImage(imageSource)
-        return if (isDoublePage) {
-            val rotation = if (viewer.config.dualPageRotateToFitInvert) -90f else 90f
-            ImageUtil.rotateImage(imageSource, rotation)
-        } else {
-            imageSource
-        }
-    }
-
-    private fun splitInHalf(imageSource: BufferedSource): BufferedSource {
-        var side = when {
-            viewer is L2RPagerViewer && page is InsertPage -> ImageUtil.Side.RIGHT
-            viewer !is L2RPagerViewer && page is InsertPage -> ImageUtil.Side.LEFT
-            viewer is L2RPagerViewer && page !is InsertPage -> ImageUtil.Side.LEFT
-            viewer !is L2RPagerViewer && page !is InsertPage -> ImageUtil.Side.RIGHT
-            else -> error("We should choose a side!")
-        }
-
-        if (viewer.config.dualPageInvert) {
-            side = when (side) {
-                ImageUtil.Side.RIGHT -> ImageUtil.Side.LEFT
-                ImageUtil.Side.LEFT -> ImageUtil.Side.RIGHT
+            return if (viewer.config.dualPageRotateToFitInvert) {
+                ReaderSpread.Counterclockwise
+            } else {
+                ReaderSpread.Clockwise
             }
         }
-
-        return ImageUtil.splitInHalf(imageSource, side)
+        if (page !is InsertPage) onPageSplit(page)
+        val left = (viewer is L2RPagerViewer) != (page is InsertPage)
+        return if (left != viewer.config.dualPageInvert) ReaderSpread.Left else ReaderSpread.Right
     }
 
     private fun onPageSplit(page: ReaderPage) {
@@ -526,15 +491,12 @@ class PagerPageHolder(
         setError(error)
     }
 
-    private fun loadCachedOcrResult() {
-        val chapterId = page.chapter.chapter.id
-        scope.launch(Dispatchers.IO) {
-            val cachedResult = ocrRepository.getCachedPage(chapterId, page.index)
-            withContext(Dispatchers.Main) {
-                setCachedOcrResult(cachedResult)
-                viewer.activity.syncActiveOcrOverlay()
-            }
+    private suspend fun loadCachedOcrResult(spread: ReaderSpread) {
+        val result = withContext(Dispatchers.IO) {
+            ocrRepository.getCachedPage(page.chapter.chapter.id, page.index)?.let(spread::mapOcr)
         }
+        setCachedOcrResult(result)
+        viewer.activity.syncActiveOcrOverlay()
     }
 
     /**
@@ -590,6 +552,7 @@ private data class LoadResult(
     val background: Drawable?,
     val panelBitmap: DecodedPanelBitmap?,
     val cropRect: android.graphics.Rect?,
+    val spread: ReaderSpread,
 )
 
 private data class DecodedPanelBitmap(

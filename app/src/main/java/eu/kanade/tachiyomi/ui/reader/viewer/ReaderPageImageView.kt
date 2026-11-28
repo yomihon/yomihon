@@ -3,14 +3,14 @@ package eu.kanade.tachiyomi.ui.reader.viewer
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.drawable.Animatable
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.drawable.Animatable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.text.TextPaint
 import android.util.AttributeSet
 import android.view.GestureDetector
@@ -30,9 +30,9 @@ import coil3.asDrawable
 import coil3.dispose
 import coil3.imageLoader
 import coil3.request.CachePolicy
-import coil3.request.crossfade
 import coil3.request.Disposable
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import coil3.size.Precision
 import coil3.size.ViewSizeResolver
 import com.davemorrissey.labs.subscaleview.ImageSource
@@ -42,24 +42,24 @@ import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.EASE_OUT_QU
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.SCALE_TYPE_CENTER_INSIDE
 import com.github.chrisbanes.photoview.PhotoView
 import com.google.android.material.color.MaterialColors
-import eu.kanade.tachiyomi.data.coil.cropBorders
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
+import eu.kanade.tachiyomi.data.coil.cropBorders
 import eu.kanade.tachiyomi.data.coil.webtoonStrips
-import eu.kanade.tachiyomi.data.ocr.buildBufferedDecoderOcrInput
 import eu.kanade.tachiyomi.data.ocr.OcrPageInput
+import eu.kanade.tachiyomi.data.ocr.buildBufferedDecoderOcrInput
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonStripImageView
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
 import logcat.LogPriority
-import mihon.domain.ocr.model.flattenOcrTextForQuery
-import mihon.domain.ocr.model.normalizeOcrTextForDisplay
 import mihon.domain.ocr.model.OcrBoundingBox
 import mihon.domain.ocr.model.OcrPageResult
+import mihon.domain.ocr.model.flattenOcrTextForQuery
+import mihon.domain.ocr.model.normalizeOcrTextForDisplay
 import mihon.domain.panel.model.DebugPanelDetection
 import okio.BufferedSource
 import tachiyomi.core.common.util.system.ImageUtil
-import tachiyomi.core.common.util.system.logcat
 import tachiyomi.core.common.util.system.Panel
+import tachiyomi.core.common.util.system.logcat
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -821,6 +821,12 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
         val overlay = activeOcrOverlay ?: return null
         val result = cachedOcrResult ?: return null
+        if (result.regions.none {
+                it.order == overlay.regionOrder && it.boundingBox == overlay.boundingBox
+            }
+        ) {
+            return null
+        }
         val bubbleRect = boundingBoxToLocalRect(overlay.boundingBox, result) ?: return null
         return ocrOverlayRenderer.buildLayout(
             bubbleRect = bubbleRect,
