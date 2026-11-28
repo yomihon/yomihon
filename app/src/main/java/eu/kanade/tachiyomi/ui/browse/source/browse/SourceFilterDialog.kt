@@ -2,13 +2,11 @@ package eu.kanade.tachiyomi.ui.browse.source.browse
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Save
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,16 +22,18 @@ import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Save
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.CollapsibleBox
 import tachiyomi.presentation.core.components.HeadingItem
+import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.SelectItem
 import tachiyomi.presentation.core.components.SortItem
 import tachiyomi.presentation.core.components.TextItem
 import tachiyomi.presentation.core.components.TriStateItem
-import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -44,9 +44,9 @@ fun SourceFilterDialog(
     onFilter: () -> Unit,
     onUpdate: (FilterList) -> Unit,
     onSave: () -> Unit = {},
-    savedSearches: ImmutableList<BrowseSourceScreenModel.SavedSearchItem> = persistentListOf(),
-    onSavedSearch: (BrowseSourceScreenModel.SavedSearchItem) -> Unit = {},
-    onSavedSearchPress: (BrowseSourceScreenModel.SavedSearchItem) -> Unit = {},
+    savedSearches: ImmutableList<BrowseSourceViewModel.SavedSearchItem> = persistentListOf(),
+    onSavedSearch: (BrowseSourceViewModel.SavedSearchItem) -> Unit = {},
+    onSavedSearchPress: (BrowseSourceViewModel.SavedSearchItem) -> Unit = {},
     onSavedSearchPressDesc: String = "",
     shouldShowSavingButton: Boolean = true,
 ) {
@@ -74,7 +74,7 @@ fun SourceFilterDialog(
                     if (shouldShowSavingButton) {
                         IconButton(onClick = onSave) {
                             Icon(
-                                imageVector = Icons.Default.Save,
+                                imageVector = MaterialSymbols.Rounded.Save,
                                 contentDescription = stringResource(MR.strings.action_save),
                                 tint = MaterialTheme.colorScheme.onBackground,
                             )
@@ -200,7 +200,7 @@ private fun Int.toTriStateFilter(): TriState {
         Filter.TriState.STATE_IGNORE -> TriState.DISABLED
         Filter.TriState.STATE_INCLUDE -> TriState.ENABLED_IS
         Filter.TriState.STATE_EXCLUDE -> TriState.ENABLED_NOT
-        else -> throw IllegalStateException("Unknown TriState state: $this")
+        else -> TriState.DISABLED
     }
 }
 

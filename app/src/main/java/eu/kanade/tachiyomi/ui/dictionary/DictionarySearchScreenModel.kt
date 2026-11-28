@@ -3,15 +3,21 @@ package eu.kanade.tachiyomi.ui.dictionary
 import android.net.Uri
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Immutable
-import cafe.adriel.voyager.core.model.StateScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.resources.StringResource
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.dictionary.DictionaryPreferences
 import eu.kanade.presentation.dictionary.components.DictionaryCardAudioState
 import eu.kanade.presentation.dictionary.components.FrequencyFormatter
 import eu.kanade.presentation.dictionary.components.PitchAccentFormatter
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -25,28 +31,31 @@ import mihon.domain.dictionary.audio.DictionaryAudioRepository
 import mihon.domain.dictionary.audio.DictionaryAudioResult
 import mihon.domain.dictionary.interactor.DictionaryInteractor
 import mihon.domain.dictionary.interactor.SearchDictionaryTerms
+import mihon.domain.dictionary.model.buildGlossaryHtmlBundle
+import mihon.domain.dictionary.model.createGroupedTermCard
 import mihon.domain.dictionary.model.Dictionary
 import mihon.domain.dictionary.model.DictionaryTerm
 import mihon.domain.dictionary.model.DictionaryTermMeta
-import mihon.domain.dictionary.model.buildGlossaryHtmlBundle
-import mihon.domain.dictionary.model.createGroupedTermCard
 import mihon.domain.dictionary.service.toHtml
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.ankidroid.service.AnkiDroidPreferences
 import tachiyomi.i18n.MR
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
 class DictionarySearchScreenModel(
-    private val searchDictionaryTerms: SearchDictionaryTerms = Injekt.get(),
-    private val dictionaryInteractor: DictionaryInteractor = Injekt.get(),
-    private val addDictionaryCard: AddDictionaryCard = Injekt.get(),
-    private val findExistingAnkiNotes: FindExistingAnkiNotes = Injekt.get(),
-    private val dictionaryPreferences: DictionaryPreferences = Injekt.get(),
-    private val ankiDroidPreferences: AnkiDroidPreferences = Injekt.get(),
-    private val dictionaryAudioRepository: DictionaryAudioRepository = Injekt.get(),
-    private val dictionaryAudioPlayer: DictionaryAudioPlayer = Injekt.get(),
-) : StateScreenModel<DictionarySearchScreenModel.State>(State()) {
+    private val searchDictionaryTerms: SearchDictionaryTerms,
+    private val dictionaryInteractor: DictionaryInteractor,
+    private val addDictionaryCard: AddDictionaryCard,
+    private val findExistingAnkiNotes: FindExistingAnkiNotes,
+    private val dictionaryPreferences: DictionaryPreferences,
+    private val ankiDroidPreferences: AnkiDroidPreferences,
+    private val dictionaryAudioRepository: DictionaryAudioRepository,
+    private val dictionaryAudioPlayer: DictionaryAudioPlayer,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(State())
+    val state = mutableState.asStateFlow()
 
     val snackbarHostState = SnackbarHostState()
 
@@ -72,7 +81,7 @@ class DictionarySearchScreenModel(
     }
 
     fun refreshDictionaries() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 val dictionaries = dictionaryInteractor.getAllDictionaries()
                 mutableState.update { state ->
@@ -95,7 +104,7 @@ class DictionarySearchScreenModel(
     }
 
     private fun loadDictionaries() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 val dictionaries = dictionaryInteractor.getAllDictionaries()
                 mutableState.update { state ->
@@ -151,7 +160,7 @@ class DictionarySearchScreenModel(
             )
         }
 
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 val enabledDictionaryIds = state.value.enabledDictionaryIds
                 if (enabledDictionaryIds.isEmpty()) {
@@ -223,7 +232,7 @@ class DictionarySearchScreenModel(
     }
 
     private fun checkExistingNotesInBackground(expressions: List<String>) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             val existing = findExistingAnkiNotes(expressions)
             if (existing.isNotEmpty()) {
                 mutableState.update { it.copy(existingTermExpressions = existing) }
@@ -237,7 +246,7 @@ class DictionarySearchScreenModel(
 
     fun addGroupToAnki(terms: List<DictionaryTerm>, pictureUri: Uri? = null) {
         if (terms.isEmpty()) return
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 val expression = terms.first().expression
                 val reading = terms.first().reading
@@ -351,7 +360,7 @@ class DictionarySearchScreenModel(
         if (terms.isEmpty()) return
         val expression = terms.first().expression
         val reading = terms.first().reading
-        screenModelScope.launch {
+        viewModelScope.launch {
             val audio = ensureAudio(expression, reading, showFailure = true) ?: return@launch
             try {
                 dictionaryAudioPlayer.play(audio)

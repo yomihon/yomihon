@@ -20,28 +20,27 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.domain.ocr.repository.OcrRepository
 import mihon.domain.panel.interactor.DetectPanels
 import okio.Buffer
 import okio.BufferedSource
 import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.core.common.util.lang.launchIO
-import tachiyomi.core.common.util.lang.withIOContext
-import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.ImageUtil
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.core.common.util.system.Panel
 import tachiyomi.core.common.util.system.ReadingDirection
-import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
-import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import uy.kohesive.injekt.Injekt
 
 /**
  * View of the ViewPager that contains a page of a chapter.
@@ -88,7 +87,7 @@ class PagerPageHolder(
     init {
         setOcrPageIdentity(page.chapter.chapter.id, page.index)
         onOcrRegionClicked = regionTap@{ tap ->
-            val chapterId = page.chapter.chapter.id ?: return@regionTap
+            val chapterId = page.chapter.chapter.id
             viewer.activity.showOcrResult(
                 ReaderOcrRegionSelection(
                     page = ReaderOcrPageIdentity(chapterId, page.index),
@@ -136,7 +135,7 @@ class PagerPageHolder(
         val loader = page.chapter.pageLoader ?: return
 
         supervisorScope {
-            launchIO {
+            launch(Dispatchers.IO) {
                 loader.loadPage(page)
             }
             page.statusFlow.collectLatest { state ->
@@ -205,8 +204,10 @@ class PagerPageHolder(
         val streamFn = page.stream ?: return
 
         try {
-            val loadResult = withIOContext {
-                val source = streamFn().use { process(item, Buffer().readFrom(it)) }
+            val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
+            // Splitting, merging and sampling the background decode the image, which is CPU work
+            val loadResult = withContext(Dispatchers.Default) {
+                val source = process(item, buffer)
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
                 val cropRect = if (!isAnimated && viewer.config.imageCropBorders) {
                     ImageUtil.detectBorderCrop(source)
@@ -225,7 +226,7 @@ class PagerPageHolder(
                 }
                 LoadResult(source, isAnimated, background, panelBitmap, cropRect)
             }
-            withUIContext {
+            withContext(Dispatchers.Main) {
                 setFileCropRect(loadResult.cropRect)
                 setImage(
                     loadResult.source,
@@ -247,7 +248,7 @@ class PagerPageHolder(
             }
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
-            withUIContext {
+            withContext(Dispatchers.Main) {
                 setError(e)
             }
         }
@@ -271,7 +272,7 @@ class PagerPageHolder(
             return
         }
 
-        panelDetectionJob = scope.launchIO {
+        panelDetectionJob = scope.launch(Dispatchers.IO) {
             val result = try {
                 detectPanels.await(
                     cacheKey = cacheKey,
@@ -284,8 +285,8 @@ class PagerPageHolder(
                 decoded.bitmap.recycle()
             }
 
-            withUIContext {
-                if (generation != panelDetectionGeneration) return@withUIContext
+            withContext(Dispatchers.Main) {
+                if (generation != panelDetectionGeneration) return@withContext
 
                 panels = result.panels
                 if (eu.kanade.tachiyomi.BuildConfig.DEBUG) {
@@ -526,10 +527,10 @@ class PagerPageHolder(
     }
 
     private fun loadCachedOcrResult() {
-        val chapterId = page.chapter.chapter.id ?: return clearCachedOcrResult()
-        scope.launchIO {
+        val chapterId = page.chapter.chapter.id
+        scope.launch(Dispatchers.IO) {
             val cachedResult = ocrRepository.getCachedPage(chapterId, page.index)
-            withUIContext {
+            withContext(Dispatchers.Main) {
                 setCachedOcrResult(cachedResult)
                 viewer.activity.syncActiveOcrOverlay()
             }

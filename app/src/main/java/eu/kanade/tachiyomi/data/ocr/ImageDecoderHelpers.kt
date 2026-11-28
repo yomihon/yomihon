@@ -2,8 +2,9 @@ package eu.kanade.tachiyomi.data.ocr
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okio.BufferedSource
-import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.decoder.ImageDecoder
 import java.io.InputStream
 
@@ -93,14 +94,14 @@ internal fun buildSuspendStreamDecoderOcrInput(
     return OcrPageInput(
         pageIndex = pageIndex,
         openBitmap = {
-            withIOContext {
+            withContext(Dispatchers.IO) {
                 decodeOcrBitmapWithFallback { decode ->
                     openStream()?.use(decode)
                 }
             }
         },
         openBitmapRegion = { sourceRect ->
-            withIOContext {
+            withContext(Dispatchers.IO) {
                 decodeOcrRegionWithFallback(sourceRect) { decode ->
                     openStream()?.use(decode)
                 }
@@ -126,14 +127,14 @@ internal fun buildBufferedDecoderOcrInput(
     return OcrPageInput(
         pageIndex = pageIndex,
         openBitmap = {
-            withIOContext {
+            withContext(Dispatchers.IO) {
                 decodeOcrBitmapWithFallback { decode ->
                     source.peek().inputStream().use(decode)
                 }
             }
         },
         openBitmapRegion = { sourceRect ->
-            withIOContext {
+            withContext(Dispatchers.IO) {
                 decodeOcrRegionWithFallback(sourceRect) { decode ->
                     source.peek().inputStream().use(decode)
                 }

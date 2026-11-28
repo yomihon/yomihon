@@ -3,14 +3,14 @@ package eu.kanade.presentation.more.settings.screen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import cafe.adriel.voyager.core.model.rememberScreenModel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.ui.setting.anki.AnkiSettingsScreenModel
 import eu.kanade.tachiyomi.util.system.toast
@@ -29,7 +29,7 @@ object SettingsAnkiScreen : SearchableSettings {
 
     @Composable
     override fun getPreferences(): List<Preference> {
-        val screenModel = rememberScreenModel { AnkiSettingsScreenModel() }
+        val screenModel = metroViewModel<AnkiSettingsScreenModel>()
         val state by screenModel.state.collectAsState()
         val context = LocalContext.current
 

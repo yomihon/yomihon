@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.data.ocr
 
 import android.content.Context
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.ocr.toOcrImage
 import eu.kanade.tachiyomi.util.system.activeNetworkState
 import kotlinx.coroutines.CancellationException
@@ -9,10 +8,12 @@ import logcat.LogPriority
 import mihon.domain.ocr.interactor.ClearCachedChapterOcr
 import mihon.domain.ocr.interactor.ScanPageOcr
 import mihon.domain.ocr.interactor.WithOcrScanSession
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.i18n.MR
 
 internal class OcrChapterScanner(
     private val context: Context,
@@ -192,12 +193,12 @@ internal class OcrChapterScanner(
         return if (state.isOnline) {
             val requireWifi = downloadPreferences.downloadOnlyOverWifi.get()
             if (requireWifi && !state.isWifi) {
-                context.getString(R.string.download_notifier_text_only_wifi)
+                context.stringResource(MR.strings.download_notifier_text_only_wifi)
             } else {
                 null
             }
         } else {
-            context.getString(R.string.download_notifier_no_network)
+            context.stringResource(MR.strings.download_notifier_no_network)
         }
     }
 }

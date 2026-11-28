@@ -2,8 +2,8 @@ package eu.kanade.tachiyomi.ui.browse.source.browse
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -13,16 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
-import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.material.SuggestionChip
 import tachiyomi.presentation.core.components.material.SuggestionChipDefaults
+import tachiyomi.presentation.core.components.SettingsItemsPaddings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SavedSearchItem(
-    savedSearches: ImmutableList<BrowseSourceScreenModel.SavedSearchItem>,
-    onSavedSearch: (BrowseSourceScreenModel.SavedSearchItem) -> Unit,
-    onSavedSearchPress: (BrowseSourceScreenModel.SavedSearchItem) -> Unit,
+    savedSearches: ImmutableList<BrowseSourceViewModel.SavedSearchItem>,
+    onSavedSearch: (BrowseSourceViewModel.SavedSearchItem) -> Unit,
+    onSavedSearchPress: (BrowseSourceViewModel.SavedSearchItem) -> Unit,
     onSavedSearchPressDesc: String,
 ) {
     if (savedSearches.isEmpty()) return

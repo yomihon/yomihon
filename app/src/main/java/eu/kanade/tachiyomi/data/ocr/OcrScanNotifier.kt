@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.ocr
 
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
@@ -11,6 +10,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import mihon.icons.materialsymbols.R as MaterialSymbolsR
 
 internal class OcrScanNotifier(
     private val context: Context,
@@ -64,7 +64,7 @@ internal class OcrScanNotifier(
 
     fun onComplete(progress: OcrChapterScanProgress) {
         with(progressNotificationBuilder) {
-            setSmallIcon(R.drawable.ic_done_24dp)
+            setSmallIcon(MaterialSymbolsR.drawable.rounded_check)
             setAutoCancel(true)
             setContentTitle(context.stringResource(MR.strings.ocr_preprocess_title))
             setContentText(context.stringResource(MR.strings.ocr_preprocess_completed, progress.chapterName))
@@ -81,7 +81,7 @@ internal class OcrScanNotifier(
     ): String {
         val message = error.failure.toMessage()
         with(errorNotificationBuilder) {
-            setSmallIcon(R.drawable.ic_warning_white_24dp)
+            setSmallIcon(MaterialSymbolsR.drawable.rounded_filled_warning)
             setContentTitle(context.stringResource(MR.strings.ocr_preprocess_failed, error.chapterName))
             setContentText(message)
             setSubText(error.mangaTitle)

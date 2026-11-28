@@ -1,11 +1,11 @@
 package eu.kanade.tachiyomi.ui.download
 
 import android.view.View
+import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.ItemTouchHelper
 import eu.davidea.viewholders.FlexibleViewHolder
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.DownloadItemBinding
-import eu.kanade.tachiyomi.util.view.popupMenu
+import eu.kanade.tachiyomi.R
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 
@@ -63,15 +63,15 @@ internal class OcrHolder(private val view: View, val adapter: OcrAdapter) :
     }
 
     private fun showPopupMenu(view: View) {
-        view.popupMenu(
-            menuRes = R.menu.download_single,
-            initMenu = {
-                findItem(R.id.move_to_top).isVisible = bindingAdapterPosition > 0 // Wait, header is present?
-                findItem(R.id.move_to_bottom).isVisible = bindingAdapterPosition != adapter.itemCount - 1
-            },
-            onMenuItemClick = {
-                adapter.ocrItemListener.onMenuItemClick(bindingAdapterPosition, this)
-            },
-        )
+        PopupMenu(view.context, view).apply {
+            inflate(R.menu.download_single)
+            menu.findItem(R.id.move_to_top).isVisible = bindingAdapterPosition > 0
+            menu.findItem(R.id.move_to_bottom).isVisible = bindingAdapterPosition != adapter.itemCount - 1
+            setOnMenuItemClickListener { item ->
+                adapter.ocrItemListener.onMenuItemClick(bindingAdapterPosition, item)
+                true
+            }
+            show()
+        }
     }
 }

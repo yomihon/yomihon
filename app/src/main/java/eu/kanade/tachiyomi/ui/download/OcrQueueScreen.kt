@@ -7,40 +7,37 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
-import cafe.adriel.voyager.core.model.rememberScreenModel
-import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import cafe.adriel.voyager.navigator.LocalNavigator
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.widget.EditTextPreferenceWidget
@@ -54,20 +51,23 @@ import kotlinx.collections.immutable.toPersistentList
 import mihon.domain.ocr.model.OcrModel
 import mihon.domain.ocr.service.OcrPreferences
 import mihon.feature.ocr.titleRes
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.roundedfilled.Pause
+import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
-import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import uy.kohesive.injekt.Injekt
 
 object OcrQueueScreen : Screen() {
 
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
-        val screenModel = rememberScreenModel { OcrQueueScreenModel() }
+        val screenModel = metroViewModel<OcrQueueScreenModel>()
         val state by screenModel.state.collectAsState()
         val isQueueRunning by screenModel.isQueueRunning.collectAsState()
         val hasQueue = state.totalCount > 0
@@ -165,7 +165,11 @@ object OcrQueueScreen : Screen() {
                         },
                         icon = {
                             Icon(
-                                imageVector = if (isQueueRunning) Icons.Outlined.Pause else Icons.Filled.PlayArrow,
+                                imageVector = if (isQueueRunning) {
+                                    MaterialSymbols.RoundedFilled.Pause
+                                } else {
+                                    MaterialSymbols.RoundedFilled.PlayArrow
+                                },
                                 contentDescription = null,
                             )
                         },
@@ -242,19 +246,20 @@ object OcrQueueScreen : Screen() {
                         AndroidView(
                             modifier = Modifier.fillMaxSize(),
                             factory = { context ->
-                                screenModel.controllerBinding =
-                                    DownloadListBinding.inflate(LayoutInflater.from(context))
+                                val binding = DownloadListBinding.inflate(LayoutInflater.from(context))
                                 screenModel.adapter = OcrAdapter(screenModel.listener)
-                                screenModel.controllerBinding.root.adapter = screenModel.adapter
+                                binding.root.adapter = screenModel.adapter
                                 screenModel.adapter?.isHandleDragEnabled = true
-                                screenModel.controllerBinding.root.layoutManager = LinearLayoutManager(context)
+                                binding.root.layoutManager = LinearLayoutManager(context)
 
-                                ViewCompat.setNestedScrollingEnabled(screenModel.controllerBinding.root, true)
+                                ViewCompat.setNestedScrollingEnabled(binding.root, true)
 
-                                screenModel.controllerBinding.root
+                                binding.root
                             },
-                            update = {
-                                screenModel.adapter?.updateDataSet(state.items)
+                            update = { screenModel.adapter?.updateDataSet(state.items) },
+                            onRelease = { view ->
+                                view.adapter = null
+                                screenModel.adapter = null
                             },
                         )
                     }

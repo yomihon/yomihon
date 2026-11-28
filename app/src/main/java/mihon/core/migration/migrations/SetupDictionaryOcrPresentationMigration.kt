@@ -1,18 +1,24 @@
 package mihon.core.migration.migrations
 
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
+import dev.zacsweers.metro.Inject
 import eu.kanade.domain.dictionary.OcrResultPresentation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mihon.core.migration.Migration
 import mihon.core.migration.MigrationContext
-import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
-import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.preference.PreferenceStore
 
-class SetupDictionaryOcrPresentationMigration : Migration {
+@Inject
+@ContributesIntoSet(AppScope::class)
+class SetupDictionaryOcrPresentationMigration(
+    private val preferenceStore: PreferenceStore,
+) : Migration {
     override val version: Float = 20f
 
-    override suspend fun invoke(migrationContext: MigrationContext): Boolean = withIOContext {
-        val preferenceStore = migrationContext.get<PreferenceStore>() ?: return@withIOContext false
-
+    override suspend fun invoke(migrationContext: MigrationContext): Boolean = withContext(Dispatchers.IO) {
         val presentationPreference = preferenceStore.getEnum(
             key = "pref_dictionary_ocr_result_presentation",
             defaultValue = OcrResultPresentation.POPUP,
@@ -29,6 +35,6 @@ class SetupDictionaryOcrPresentationMigration : Migration {
             dimBackgroundPreference.set(true)
         }
 
-        return@withIOContext true
+        return@withContext true
     }
 }

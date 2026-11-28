@@ -4,11 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.RectF
 import androidx.core.graphics.createBitmap
-import eu.kanade.tachiyomi.data.database.models.toDomainChapter
 import eu.kanade.tachiyomi.data.ocr.OcrPageInput
 import eu.kanade.tachiyomi.data.ocr.OcrPageSourceResolver
-import eu.kanade.tachiyomi.data.ocr.ResolvedOcrPages
 import eu.kanade.tachiyomi.data.ocr.openCroppedBitmap
+import eu.kanade.tachiyomi.data.ocr.ResolvedOcrPages
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSelectionCapture
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
@@ -96,8 +95,7 @@ internal class ReaderSelectionCropper(
     ): Bitmap? {
         val page = capture.page
         val sourceRect = capture.sourceRect
-        val chapter = page.chapter.chapter.toDomainChapter()
-            ?: throw IllegalStateException("Chapter unavailable")
+        val chapter = page.chapter.chapter
 
         capture.decodeBitmap()?.let { bitmap ->
             logcat(LogPriority.DEBUG) {

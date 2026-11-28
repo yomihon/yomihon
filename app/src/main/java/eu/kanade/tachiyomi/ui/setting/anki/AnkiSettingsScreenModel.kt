@@ -1,9 +1,15 @@
 package eu.kanade.tachiyomi.ui.setting.anki
 
-import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.Immutable
-import cafe.adriel.voyager.core.model.StateScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
@@ -14,22 +20,25 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.ankidroid.service.AnkiDroidPreferences
 import tachiyomi.i18n.MR
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
 class AnkiSettingsScreenModel(
-    private val ankiDroidRepository: AnkiDroidRepository = Injekt.get(),
-    private val ankiDroidPreferences: AnkiDroidPreferences = Injekt.get(),
-    private val context: Application = Injekt.get(),
-    private val dictionaryInteractor: DictionaryInteractor = Injekt.get(),
-) : StateScreenModel<AnkiSettingsScreenModel.State>(State()) {
+    private val ankiDroidRepository: AnkiDroidRepository,
+    private val ankiDroidPreferences: AnkiDroidPreferences,
+    private val context: Context,
+    private val dictionaryInteractor: DictionaryInteractor,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(State())
+    val state = mutableState.asStateFlow()
 
     init {
         loadInitialState()
     }
 
     private fun loadInitialState() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 // Load saved preferences
                 val savedDeckId = ankiDroidPreferences.deckId().get()
@@ -75,7 +84,7 @@ class AnkiSettingsScreenModel(
     }
 
     fun loadAnkiData() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, error = null) }
             try {
                 val isApiAvailable = ankiDroidRepository.isApiAvailable()
@@ -164,7 +173,7 @@ class AnkiSettingsScreenModel(
     }
 
     fun selectModel(modelId: Long) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             mutableState.update { it.copy(selectedModelId = modelId, isLoading = true) }
             ankiDroidPreferences.modelId().set(modelId)
             try {

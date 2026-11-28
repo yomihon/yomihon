@@ -1,50 +1,52 @@
 package eu.kanade.tachiyomi.ui.download
 
 import android.view.MenuItem
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
-import eu.kanade.tachiyomi.R
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.tachiyomi.data.ocr.OcrQueueAction
 import eu.kanade.tachiyomi.data.ocr.OcrQueueActions
 import eu.kanade.tachiyomi.data.ocr.OcrScanManager
 import eu.kanade.tachiyomi.data.ocr.OcrScanQueueEntry
 import eu.kanade.tachiyomi.data.ocr.OcrScanQueueState
-import eu.kanade.tachiyomi.databinding.DownloadListBinding
-import kotlinx.coroutines.flow.SharingStarted
+import eu.kanade.tachiyomi.R
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.manga.interactor.GetManga
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
-class OcrQueueScreenModel(
-    private val ocrScanManager: OcrScanManager = Injekt.get(),
-    private val getChapter: GetChapter = Injekt.get(),
-    private val getManga: GetManga = Injekt.get(),
-) : ScreenModel {
-
-    private val ocrQueueActions: OcrQueueActions = Injekt.get()
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+internal class OcrQueueScreenModel(
+    private val ocrScanManager: OcrScanManager,
+    private val getChapter: GetChapter,
+    private val getManga: GetManga,
+    private val ocrQueueActions: OcrQueueActions,
+) : ViewModel() {
 
     internal val state = ocrScanManager.queueState
         .mapLatest(::buildOcrQueueUiState)
         .stateIn(
-            scope = screenModelScope,
+            scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = OcrQueueUiState(),
         )
 
     private val ocrChapterMetadataCache = mutableMapOf<Long, OcrQueueChapterMetadata>()
 
-    lateinit var controllerBinding: DownloadListBinding
     internal var adapter: OcrAdapter? = null
 
     internal val listener = object : OcrAdapter.OcrItemListener {
         override fun onItemReleased(position: Int) {
             val adapter = adapter ?: return
             val items = adapter.currentItems.filterIsInstance<OcrItem>().map { it.ocrQueueItem.chapterId }
-            screenModelScope.launch {
+            viewModelScope.launch {
                 ocrScanManager.reorderQueue(items)
             }
         }
@@ -71,22 +73,22 @@ class OcrQueueScreenModel(
     }
 
     val isQueueRunning = ocrScanManager.isScannerRunning
-        .stateIn(screenModelScope, SharingStarted.WhileSubscribed(5000), false)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     fun resumeQueue() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             ocrScanManager.resume()
         }
     }
 
     fun pauseQueue() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             ocrScanManager.pause()
         }
     }
 
     fun clearQueue() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             ocrScanManager.clearQueue()
         }
     }
@@ -145,12 +147,12 @@ class OcrQueueScreenModel(
         chapterId: Long,
         action: OcrQueueAction,
     ) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             ocrQueueActions.await(chapterId, action)
         }
     }
 
-    override fun onDispose() {
+    override fun onCleared() {
         ocrChapterMetadataCache.clear()
         adapter = null
     }

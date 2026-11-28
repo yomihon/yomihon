@@ -7,14 +7,15 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
-import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
-import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.io.Format
+import tachiyomi.source.local.LocalSource
 
 internal class OcrPageSourceGatewayImpl(
     private val context: Context,
@@ -80,7 +81,7 @@ internal class OcrPageSourceGatewayImpl(
 
     private suspend fun resolveArchivePages(file: UniFile): ResolvedOcrPages {
         val reader = file.archiveReader(context)
-        val entryNames = withIOContext {
+        val entryNames = withContext(Dispatchers.IO) {
             buildList {
                 reader.useEntriesAndStreams { entry, stream ->
                     if (entry.isFile && isArchiveImageEntry(entry.name, stream)) {
@@ -108,7 +109,7 @@ internal class OcrPageSourceGatewayImpl(
 
     private suspend fun resolveEpubPages(file: UniFile): ResolvedOcrPages {
         val reader = file.epubReader(context)
-        val imagePaths = withIOContext { reader.getImagesFromPages() }
+        val imagePaths = withContext(Dispatchers.IO) { reader.getImagesFromPages() }
 
         val pages = imagePaths.mapIndexed { index, path ->
             buildArchiveDecoderOcrInput(

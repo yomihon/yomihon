@@ -8,28 +8,22 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.LibraryAddCheck
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,17 +39,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,6 +58,12 @@ import mihon.domain.dictionary.model.Dictionary
 import mihon.domain.dictionary.model.DictionaryTerm
 import mihon.domain.dictionary.model.DictionaryTermMeta
 import mihon.domain.dictionary.model.extractAttributionText
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Add
+import mihon.icons.materialsymbols.rounded.ContentCopy
+import mihon.icons.materialsymbols.rounded.Search
+import mihon.icons.materialsymbols.roundedfilled.CheckCircle
+import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -203,7 +203,7 @@ fun SearchBar(
         onValueChange = onQueryChange,
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text(stringResource(MR.strings.action_search)) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+        leadingIcon = { Icon(MaterialSymbols.Rounded.Search, contentDescription = null) },
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
         shape = RoundedCornerShape(12.dp),
@@ -336,7 +336,7 @@ private fun GroupedTermCard(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.VolumeUp,
+                                imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
                                 contentDescription = stringResource(MR.strings.action_play_audio),
                                 tint = if (audioState == DictionaryCardAudioState.Error) {
                                     MaterialTheme.colorScheme.error
@@ -350,9 +350,9 @@ private fun GroupedTermCard(
                         onClick = onClick,
                     ) {
                         val (icon, tint) = if (isDuplicatePending) {
-                            Icons.Default.LibraryAddCheck to MaterialTheme.colorScheme.primary
+                            MaterialSymbols.RoundedFilled.CheckCircle to MaterialTheme.colorScheme.primary
                         } else {
-                            Icons.Default.Add to MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialSymbols.Rounded.Add to MaterialTheme.colorScheme.onSurfaceVariant
                         }
                         Icon(
                             imageVector = icon,
@@ -681,7 +681,7 @@ private fun WordSelector(
         if (onTrailingAction != null) {
             IconButton(onClick = onTrailingAction) {
                 Icon(
-                    imageVector = Icons.Outlined.ContentCopy,
+                    imageVector = MaterialSymbols.Rounded.ContentCopy,
                     contentDescription = stringResource(MR.strings.action_copy),
                 )
             }

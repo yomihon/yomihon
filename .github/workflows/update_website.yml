@@ -9,9 +9,9 @@ on:
 
 jobs:
   update_website:
-    # Temporarily disable this job
+    # Temporarily disable this job cuz I don't wanna bother with it
     if: false
-    runs-on: 'ubuntu-24.04'
+    runs-on: 'ubuntu-26.04'
 
     steps:
       - name: Update website

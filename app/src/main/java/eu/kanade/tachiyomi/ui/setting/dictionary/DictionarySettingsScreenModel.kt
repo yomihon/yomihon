@@ -1,14 +1,19 @@
 package eu.kanade.tachiyomi.ui.setting.dictionary
 
-import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.Immutable
-import cafe.adriel.voyager.core.model.StateScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.tachiyomi.data.dictionary.DictionaryImportJob
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
@@ -20,15 +25,18 @@ import mihon.domain.dictionary.repository.DictionaryMigrationStatusRepository
 import mihon.domain.dictionary.repository.DictionaryRepository
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
 internal class DictionarySettingsScreenModel(
-    private val dictionaryInteractor: DictionaryInteractor = Injekt.get(),
-    private val dictionaryRepository: DictionaryRepository = Injekt.get(),
-    private val dictionaryMigrationStatusRepository: DictionaryMigrationStatusRepository = Injekt.get(),
-    private val context: Application = Injekt.get(),
-) : StateScreenModel<DictionarySettingsScreenModel.State>(State()) {
+    private val dictionaryInteractor: DictionaryInteractor,
+    private val dictionaryRepository: DictionaryRepository,
+    private val dictionaryMigrationStatusRepository: DictionaryMigrationStatusRepository,
+    private val context: Context,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(State())
+    val state = mutableState.asStateFlow()
 
     private var shouldShowImportCompletionToast = false
     private var hasObservedPendingImportRunning = false
@@ -37,7 +45,7 @@ internal class DictionarySettingsScreenModel(
         observeDictionaries()
         observeMigrationStatuses()
 
-        screenModelScope.launch {
+        viewModelScope.launch {
             DictionaryImportJob.isRunningFlow(context)
                 .collectLatest { isRunning ->
                     if (shouldShowImportCompletionToast) {
@@ -60,7 +68,7 @@ internal class DictionarySettingsScreenModel(
     }
 
     private fun observeDictionaries() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             dictionaryRepository.subscribeToDictionaries().collectLatest { dictionaries ->
                 mutableState.update {
                     it.copy(
@@ -73,7 +81,7 @@ internal class DictionarySettingsScreenModel(
     }
 
     private fun observeMigrationStatuses() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             dictionaryMigrationStatusRepository.subscribeToMigrationStatuses().collectLatest { statuses ->
                 val activeStatuses = statuses.filter { it.state != DictionaryMigrationState.COMPLETE }
                 val currentStatus = activeStatuses.firstOrNull()
@@ -101,7 +109,7 @@ internal class DictionarySettingsScreenModel(
     }
 
     fun updateDictionary(context: Context, dictionary: Dictionary) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 dictionaryInteractor.updateDictionary(dictionary)
                 context.toast(MR.strings.dictionary_update_success.getString(context))
@@ -113,7 +121,7 @@ internal class DictionarySettingsScreenModel(
     }
 
     fun moveDictionaryUp(dictionary: Dictionary) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 val dictionaries = state.value.dictionaries
                 val currentIndex = dictionaries.indexOfFirst { it.id == dictionary.id }
@@ -131,7 +139,7 @@ internal class DictionarySettingsScreenModel(
     }
 
     fun moveDictionaryDown(dictionary: Dictionary) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 val dictionaries = state.value.dictionaries
                 val currentIndex = dictionaries.indexOfFirst { it.id == dictionary.id }
@@ -149,7 +157,7 @@ internal class DictionarySettingsScreenModel(
     }
 
     fun deleteDictionary(context: Context, dictionaryId: Long) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             mutableState.update { it.copy(isDeleting = true, error = null) }
             try {
                 dictionaryInteractor.deleteDictionary(dictionaryId)

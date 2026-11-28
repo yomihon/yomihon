@@ -5,14 +5,15 @@ import android.graphics.Rect
 import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
-import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.source.Source
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
@@ -31,7 +32,7 @@ internal class OcrPageSourceResolver(
     ): ResolvedOcrPages {
         val source = sourceManager.getOrStub(manga.source)
         val downloadedPagesReady = if (source is HttpSource) {
-            awaitDownloadedChapterPages(manga, chapter)
+            awaitDownloadedChapterPages(manga, chapter, source)
         } else {
             false
         }
@@ -46,17 +47,18 @@ internal class OcrPageSourceResolver(
     private suspend fun awaitDownloadedChapterPages(
         manga: Manga,
         chapter: Chapter,
+        source: HttpSource,
     ): Boolean {
         val queuedDownload = downloadManager.getQueuedDownloadOrNull(chapter.id)
         if (queuedDownload == null) {
-            return isChapterDownloaded(manga, chapter)
+            return isChapterDownloaded(manga, chapter, source)
         }
 
         return withTimeoutOrNull(DOWNLOAD_WAIT_TIMEOUT.inWholeMilliseconds) {
             queuedDownload.statusFlow
                 .map { status ->
                     val isStillQueued = downloadManager.getQueuedDownloadOrNull(chapter.id) != null
-                    val downloaded = isChapterDownloaded(manga, chapter)
+                    val downloaded = isChapterDownloaded(manga, chapter, source)
                     when {
                         downloaded && !isStillQueued -> true
                         status == Download.State.ERROR || status == Download.State.NOT_DOWNLOADED -> false
@@ -68,17 +70,17 @@ internal class OcrPageSourceResolver(
         } ?: false
     }
 
-    private fun isChapterDownloaded(
+    private suspend fun isChapterDownloaded(
         manga: Manga,
         chapter: Chapter,
+        source: HttpSource,
     ): Boolean {
-        return downloadManager.isChapterDownloaded(
+        return downloadManager.isChapterDownloadedOnDisk(
             chapter.name,
             chapter.scanlator,
             chapter.url,
             manga.title,
-            manga.source,
-            skipCache = true,
+            source,
         )
     }
 
@@ -127,7 +129,7 @@ internal class OcrPageSourceResolver(
         source: HttpSource,
         decode: (InputStream) -> T?,
     ): T? {
-        return withIOContext {
+        return withContext(Dispatchers.IO) {
             if (page.imageUrl.isNullOrBlank()) {
                 page.imageUrl = source.getImageUrl(page)
             }
