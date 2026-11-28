@@ -3,16 +3,16 @@ package eu.kanade.presentation.more.settings.screen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.more.settings.Preference
-import eu.kanade.tachiyomi.ui.setting.anki.AnkiSettingsScreenModel
+import eu.kanade.tachiyomi.ui.setting.anki.AnkiSettingsViewModel
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
@@ -29,14 +29,14 @@ object SettingsAnkiScreen : SearchableSettings {
 
     @Composable
     override fun getPreferences(): List<Preference> {
-        val screenModel = metroViewModel<AnkiSettingsScreenModel>()
-        val state by screenModel.state.collectAsState()
+        val viewModel = metroViewModel<AnkiSettingsViewModel>()
+        val state by viewModel.state.collectAsState()
         val context = LocalContext.current
 
         LaunchedEffect(state.error) {
             state.error?.let { error ->
                 context.toast(error)
-                screenModel.clearError()
+                viewModel.clearError()
             }
         }
 
@@ -55,7 +55,7 @@ object SettingsAnkiScreen : SearchableSettings {
             contract = ActivityResultContracts.RequestPermission(),
         ) { isGranted ->
             if (isGranted) {
-                screenModel.loadAnkiData()
+                viewModel.loadAnkiData()
             }
         }
 
@@ -89,23 +89,23 @@ object SettingsAnkiScreen : SearchableSettings {
         }
 
         if (state.isApiAvailable && state.hasPermission) {
-            preferences.add(getDeckNoteConfig(state, screenModel))
+            preferences.add(getDeckNoteConfig(state, viewModel))
             preferences.add(
                 Preference.PreferenceGroup(
                     title = stringResource(MR.strings.anki_media_settings),
                     preferenceItems = listOf(
                         Preference.PreferenceItem.SwitchPreference(
-                            preference = remember(screenModel) { screenModel.audioPrefillPreference() },
+                            preference = remember(viewModel) { viewModel.audioPrefillPreference() },
                             title = stringResource(MR.strings.anki_dictionary_audio_prefill),
                             subtitle = stringResource(MR.strings.anki_dictionary_audio_prefill_summary),
                         ),
                         Preference.PreferenceItem.SwitchPreference(
-                            preference = remember(screenModel) { screenModel.croppedImageExportPreference() },
+                            preference = remember(viewModel) { viewModel.croppedImageExportPreference() },
                             title = stringResource(MR.strings.anki_cropped_image_export),
                             subtitle = stringResource(MR.strings.anki_cropped_image_export_summary),
                         ),
                         Preference.PreferenceItem.SwitchPreference(
-                            preference = remember(screenModel) { screenModel.boldSentenceWordPreference() },
+                            preference = remember(viewModel) { viewModel.boldSentenceWordPreference() },
                             title = stringResource(MR.strings.anki_bold_sentence_word),
                             subtitle = stringResource(MR.strings.anki_bold_sentence_word_summary),
                         ),
@@ -114,7 +114,7 @@ object SettingsAnkiScreen : SearchableSettings {
             )
 
             if (state.selectedModelId > 0 && state.modelFields.isNotEmpty()) {
-                preferences.add(getFieldMappingGroup(state, screenModel))
+                preferences.add(getFieldMappingGroup(state, viewModel))
             }
         }
         return preferences
@@ -122,8 +122,8 @@ object SettingsAnkiScreen : SearchableSettings {
 
     @Composable
     private fun getDeckNoteConfig(
-        state: AnkiSettingsScreenModel.State,
-        screenModel: AnkiSettingsScreenModel,
+        state: AnkiSettingsViewModel.State,
+        viewModel: AnkiSettingsViewModel,
     ): Preference.PreferenceGroup {
         val models = state.models.mapKeys { it.key.toString() }.toMutableMap()
         val decks = state.decks.mapKeys { it.key.toString() }.toMutableMap()
@@ -136,17 +136,14 @@ object SettingsAnkiScreen : SearchableSettings {
                 value = state.selectedDeckId.toString(),
                 entries = decks.toImmutableMap(),
                 title = stringResource(MR.strings.anki_deck_selection),
-                onValueChanged = {
-                    screenModel.selectDeck(it.toLong())
-                    true
-                },
+                onValueChanged = { viewModel.selectDeck(it.toLong()) },
             ),
         )
 
         if (state.selectedDeckId == CREATE_NEW_ID) {
             items.add(
                 Preference.PreferenceItem.EditTextPreference(
-                    preference = remember(screenModel) { screenModel.deckNamePreference() },
+                    preference = remember(viewModel) { viewModel.deckNamePreference() },
                     title = stringResource(MR.strings.anki_deck_name),
                     subtitle = "%s",
                 ),
@@ -158,16 +155,13 @@ object SettingsAnkiScreen : SearchableSettings {
                 value = state.selectedModelId.toString(),
                 entries = models.toImmutableMap(),
                 title = stringResource(MR.strings.anki_note_type_selection),
-                onValueChanged = {
-                    screenModel.selectModel(it.toLong())
-                    true
-                },
+                onValueChanged = { viewModel.selectModel(it.toLong()) },
             ),
         )
 
         items.add(
             Preference.PreferenceItem.EditTextPreference(
-                preference = remember(screenModel) { screenModel.additionalTagPreference() },
+                preference = remember(viewModel) { viewModel.additionalTagPreference() },
                 title = stringResource(MR.strings.anki_additional_tag),
                 subtitleProvider = { value ->
                     value.ifBlank { stringResource(MR.strings.anki_additional_tag_summary) }
@@ -184,8 +178,8 @@ object SettingsAnkiScreen : SearchableSettings {
 
     @Composable
     private fun getFieldMappingGroup(
-        state: AnkiSettingsScreenModel.State,
-        screenModel: AnkiSettingsScreenModel,
+        state: AnkiSettingsViewModel.State,
+        viewModel: AnkiSettingsViewModel,
     ): Preference.PreferenceGroup {
         val mappingItems = mutableListOf<Preference.PreferenceItem<out Any, out Any>>()
 
@@ -221,7 +215,7 @@ object SettingsAnkiScreen : SearchableSettings {
             .map { "glossary-${it.title.trim()}" }
 
         // Build final ordered list: insert freq fields after freqLowestValue, glossary fields after glossary-all
-        val allAppFields = AnkiSettingsScreenModel.APP_FIELDS.flatMap { field ->
+        val allAppFields = AnkiSettingsViewModel.APP_FIELDS.flatMap { field ->
             when (field) {
                 "freqLowestValue" -> listOf(field) + freqDynamicFields
                 "glossary-all" -> listOf(field) + glossaryDynamicFields
@@ -275,10 +269,7 @@ object SettingsAnkiScreen : SearchableSettings {
                     } else {
                         stringResource(MR.strings.anki_fill_with, subtitleLabel)
                     },
-                    onValueChanged = {
-                        screenModel.updateFieldMapping(ankiField, it)
-                        true
-                    },
+                    onValueChanged = { viewModel.updateFieldMapping(ankiField, it) },
                 ),
             )
         }

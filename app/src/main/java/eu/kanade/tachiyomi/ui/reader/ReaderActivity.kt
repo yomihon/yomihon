@@ -2,8 +2,8 @@ package eu.kanade.tachiyomi.ui.reader
 
 import android.annotation.SuppressLint
 import android.app.assist.AssistContent
-import android.content.ClipboardManager
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -23,22 +23,22 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
@@ -58,8 +58,6 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.dictionary.DictionaryPreferences
 import eu.kanade.domain.dictionary.OcrResultPresentation
-import eu.kanade.presentation.reader.appbars.ReaderAppBars
-import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OcrLoadingIndicator
 import eu.kanade.presentation.reader.OcrResultOverlay
@@ -70,41 +68,43 @@ import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
+import eu.kanade.presentation.reader.appbars.ReaderAppBars
+import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.databinding.ReaderActivityBinding
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
-import eu.kanade.tachiyomi.ui.dictionary.DictionarySearchScreenModel
+import eu.kanade.tachiyomi.ui.dictionary.DictionarySearchViewModel
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
-import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
-import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.AddToLibraryFirst
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Error
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Success
+import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
-import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
-import eu.kanade.tachiyomi.ui.reader.viewer.queryRangeToDisplayRange
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderActiveOcrOverlay
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrRegionSelection
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSelectionCapture
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSelectionRegion
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
+import eu.kanade.tachiyomi.ui.reader.viewer.queryRangeToDisplayRange
 import eu.kanade.tachiyomi.ui.reader.viewer.searchTextForOffset
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
-import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.toShareIntent
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -151,6 +151,7 @@ class ReaderActivity : BaseActivity() {
     @Inject private lateinit var readerPreferences: ReaderPreferences
 
     @Inject private lateinit var preferences: BasePreferences
+
     @Inject private lateinit var dictionaryPreferences: DictionaryPreferences
 
     @Inject private lateinit var ankiDroidPreferences: AnkiDroidPreferences
@@ -158,7 +159,7 @@ class ReaderActivity : BaseActivity() {
     @Inject private lateinit var imageSaver: ImageSaver
 
     private val selectionBitmapCropper by lazy { graph.readerSelectionCropper }
-    private val dictionarySearchScreenModel by viewModels<DictionarySearchScreenModel> { graph.viewModelFactory }
+    private val dictionarySearchViewModel by viewModels<DictionarySearchViewModel> { graph.viewModelFactory }
 
     lateinit var binding: ReaderActivityBinding
 
@@ -389,28 +390,28 @@ class ReaderActivity : BaseActivity() {
 
         // Initialize dictionary search model
         LaunchedEffect(Unit) {
-            dictionarySearchScreenModel.refreshDictionaries()
+            dictionarySearchViewModel.refreshDictionaries()
         }
 
         LaunchedEffect(Unit) {
-            dictionarySearchScreenModel.events.collectLatest { event ->
+            dictionarySearchViewModel.events.collectLatest { event ->
                 when (event) {
-                    is DictionarySearchScreenModel.Event.ShowError -> {
+                    is DictionarySearchViewModel.Event.ShowError -> {
                         when (val payload = event.message) {
-                            is DictionarySearchScreenModel.UiMessage.Resource -> {
+                            is DictionarySearchViewModel.UiMessage.Resource -> {
                                 toast(payload.value)
                             }
-                            is DictionarySearchScreenModel.UiMessage.Text -> {
+                            is DictionarySearchViewModel.UiMessage.Text -> {
                                 toast(payload.value)
                             }
                         }
                     }
-                    is DictionarySearchScreenModel.Event.ShowMessage -> {
+                    is DictionarySearchViewModel.Event.ShowMessage -> {
                         when (val payload = event.message) {
-                            is DictionarySearchScreenModel.UiMessage.Resource -> {
+                            is DictionarySearchViewModel.UiMessage.Resource -> {
                                 toast(payload.value)
                             }
-                            is DictionarySearchScreenModel.UiMessage.Text -> {
+                            is DictionarySearchViewModel.UiMessage.Text -> {
                                 toast(payload.value)
                             }
                         }
@@ -513,7 +514,7 @@ class ReaderActivity : BaseActivity() {
                 )
             }
             is ReaderViewModel.Dialog.OcrResult -> {
-                val searchState by dictionarySearchScreenModel.state.collectAsState()
+                val searchState by dictionarySearchViewModel.state.collectAsState()
                 LaunchedEffect(activeOcrOverlaySession?.selection, searchState.results?.highlightRange) {
                     updateActiveOcrOverlayHighlight(
                         activeOcrOverlaySession?.selection?.displayText?.let {
@@ -544,8 +545,8 @@ class ReaderActivity : BaseActivity() {
                         toast(MR.strings.action_copy_to_clipboard)
                     },
                     searchState = searchState,
-                    onQueryChange = dictionarySearchScreenModel::updateQuery,
-                    onSearch = dictionarySearchScreenModel::search,
+                    onQueryChange = dictionarySearchViewModel::updateQuery,
+                    onSearch = dictionarySearchViewModel::search,
                     onTermGroupClick = { terms ->
                         lifecycleScope.launch(Dispatchers.IO) {
                             if (
@@ -558,11 +559,11 @@ class ReaderActivity : BaseActivity() {
                                 }
                             } else {
                                 val uri = viewModel.getCurrentPageUri()
-                                dictionarySearchScreenModel.addGroupToAnki(terms, uri)
+                                dictionarySearchViewModel.addGroupToAnki(terms, uri)
                             }
                         }
                     },
-                    onPlayAudioClick = dictionarySearchScreenModel::fetchAndPlayAudio,
+                    onPlayAudioClick = dictionarySearchViewModel::fetchAndPlayAudio,
                 )
             }
             null -> {}
@@ -1027,7 +1028,7 @@ class ReaderActivity : BaseActivity() {
                             location = eu.kanade.tachiyomi.data.saver.Location.Cache,
                         ),
                     )
-                    dictionarySearchScreenModel.addGroupToAnki(terms, uri)
+                    dictionarySearchViewModel.addGroupToAnki(terms, uri)
                 } finally {
                     if (!croppedBitmap.isRecycled) {
                         croppedBitmap.recycle()
@@ -1167,8 +1168,8 @@ class ReaderActivity : BaseActivity() {
         val text = session.selection.queryText
         activeOcrOverlaySession = session.copy(highlightRange = null)
         syncActiveOcrOverlay()
-        dictionarySearchScreenModel.updateQuery(text)
-        dictionarySearchScreenModel.search(searchTextForOffset(text, offset))
+        dictionarySearchViewModel.updateQuery(text)
+        dictionarySearchViewModel.search(searchTextForOffset(text, offset))
     }
 
     fun syncActiveOcrOverlay(): Boolean {

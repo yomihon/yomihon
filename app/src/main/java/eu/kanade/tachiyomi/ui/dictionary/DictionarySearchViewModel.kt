@@ -15,9 +15,9 @@ import eu.kanade.presentation.dictionary.components.DictionaryCardAudioState
 import eu.kanade.presentation.dictionary.components.FrequencyFormatter
 import eu.kanade.presentation.dictionary.components.PitchAccentFormatter
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,11 +31,11 @@ import mihon.domain.dictionary.audio.DictionaryAudioRepository
 import mihon.domain.dictionary.audio.DictionaryAudioResult
 import mihon.domain.dictionary.interactor.DictionaryInteractor
 import mihon.domain.dictionary.interactor.SearchDictionaryTerms
-import mihon.domain.dictionary.model.buildGlossaryHtmlBundle
-import mihon.domain.dictionary.model.createGroupedTermCard
 import mihon.domain.dictionary.model.Dictionary
 import mihon.domain.dictionary.model.DictionaryTerm
 import mihon.domain.dictionary.model.DictionaryTermMeta
+import mihon.domain.dictionary.model.buildGlossaryHtmlBundle
+import mihon.domain.dictionary.model.createGroupedTermCard
 import mihon.domain.dictionary.service.toHtml
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.ankidroid.service.AnkiDroidPreferences
@@ -44,7 +44,7 @@ import tachiyomi.i18n.MR
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)
-class DictionarySearchScreenModel(
+class DictionarySearchViewModel(
     private val searchDictionaryTerms: SearchDictionaryTerms,
     private val dictionaryInteractor: DictionaryInteractor,
     private val addDictionaryCard: AddDictionaryCard,

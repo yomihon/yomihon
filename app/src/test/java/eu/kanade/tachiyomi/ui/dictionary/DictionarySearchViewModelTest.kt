@@ -36,7 +36,7 @@ import tachiyomi.domain.ankidroid.service.AnkiDroidPreferences
 import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DictionarySearchScreenModelTest {
+class DictionarySearchViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
 
@@ -181,12 +181,12 @@ class DictionarySearchScreenModelTest {
         dictionaryAudioRepository: DictionaryAudioRepository = mockk(relaxed = true),
         dictionaryAudioPlayer: DictionaryAudioPlayer = mockk(relaxed = true),
         ankiPreferences: AnkiDroidPreferences = AnkiDroidPreferences(InMemoryPreferenceStore()),
-    ): DictionarySearchScreenModel {
+    ): DictionarySearchViewModel {
         val dictionaryInteractor = mockk<DictionaryInteractor>()
         val searchDictionaryTerms = mockk<SearchDictionaryTerms>(relaxed = true)
         coEvery { dictionaryInteractor.getAllDictionaries() } returns emptyList()
 
-        return DictionarySearchScreenModel(
+        return DictionarySearchViewModel(
             searchDictionaryTerms = searchDictionaryTerms,
             dictionaryInteractor = dictionaryInteractor,
             addDictionaryCard = AddDictionaryCard(ankiRepository),

@@ -11,9 +11,9 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.tachiyomi.data.dictionary.DictionaryImportJob
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
@@ -29,7 +29,7 @@ import tachiyomi.i18n.MR
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)
-internal class DictionarySettingsScreenModel(
+internal class DictionarySettingsViewModel(
     private val dictionaryInteractor: DictionaryInteractor,
     private val dictionaryRepository: DictionaryRepository,
     private val dictionaryMigrationStatusRepository: DictionaryMigrationStatusRepository,

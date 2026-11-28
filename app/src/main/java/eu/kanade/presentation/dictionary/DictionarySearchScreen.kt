@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.dictionary.components.DictionaryResults
 import eu.kanade.presentation.dictionary.components.SearchBar
-import eu.kanade.tachiyomi.ui.dictionary.DictionarySearchScreenModel
+import eu.kanade.tachiyomi.ui.dictionary.DictionarySearchViewModel
 import mihon.domain.dictionary.model.DictionaryTerm
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -20,7 +20,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun DictionarySearchScreen(
-    state: DictionarySearchScreenModel.State,
+    state: DictionarySearchViewModel.State,
     snackbarHostState: SnackbarHostState,
     onQueryChange: (String) -> Unit,
     onSearch: (String) -> Unit,

@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import eu.kanade.domain.dictionary.OcrResultPresentation
-import eu.kanade.tachiyomi.ui.dictionary.DictionarySearchScreenModel
+import eu.kanade.tachiyomi.ui.dictionary.DictionarySearchViewModel
 import mihon.domain.dictionary.model.DictionaryTerm
 
 data class OcrResultPopupSettings(
@@ -29,7 +29,7 @@ fun OcrResultOverlay(
     initialSearchText: String = queryText,
     anchorRect: RectF?,
     onCopyText: () -> Unit,
-    searchState: DictionarySearchScreenModel.State,
+    searchState: DictionarySearchViewModel.State,
     onQueryChange: (String) -> Unit,
     onSearch: (String) -> Unit,
     onTermGroupClick: (List<DictionaryTerm>) -> Unit,
