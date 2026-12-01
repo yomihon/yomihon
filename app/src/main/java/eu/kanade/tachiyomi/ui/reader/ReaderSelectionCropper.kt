@@ -7,8 +7,8 @@ import android.graphics.RectF
 import androidx.core.graphics.createBitmap
 import eu.kanade.tachiyomi.data.ocr.OcrPageInput
 import eu.kanade.tachiyomi.data.ocr.OcrPageSourceResolver
-import eu.kanade.tachiyomi.data.ocr.openCroppedBitmap
 import eu.kanade.tachiyomi.data.ocr.ResolvedOcrPages
+import eu.kanade.tachiyomi.data.ocr.openCroppedBitmap
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSelectionCapture
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat

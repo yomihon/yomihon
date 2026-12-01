@@ -53,9 +53,9 @@ import tachiyomi.domain.source.interactor.GetSavedSearchById
 import tachiyomi.domain.source.interactor.GetSavedSearchBySourceId
 import tachiyomi.domain.source.interactor.InsertSavedSearch
 import tachiyomi.domain.source.repository.SavedSearchRepository
-import uy.kohesive.injekt.api.InjektionException
 import uy.kohesive.injekt.api.InjektModule
 import uy.kohesive.injekt.api.InjektRegistrar
+import uy.kohesive.injekt.api.InjektionException
 import uy.kohesive.injekt.api.TypeReference
 import java.lang.reflect.Type
 

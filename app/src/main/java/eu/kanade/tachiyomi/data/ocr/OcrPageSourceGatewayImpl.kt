@@ -14,8 +14,8 @@ import mihon.core.archive.epubReader
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
-import tachiyomi.source.local.io.Format
 import tachiyomi.source.local.LocalSource
+import tachiyomi.source.local.io.Format
 
 internal class OcrPageSourceGatewayImpl(
     private val context: Context,
