@@ -79,7 +79,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     @AttrRes defStyleAttrs: Int = 0,
     @StyleRes defStyleRes: Int = 0,
     private val isWebtoon: Boolean = false,
-) : FrameLayout(context, attrs, defStyleAttrs, defStyleRes), ReaderSelectionBitmapSource {
+) : FrameLayout(context, attrs, defStyleAttrs, defStyleRes) {
 
     private var pageView: View? = null
     private val panelDebugOverlay = PanelDebugOverlayView(context)
@@ -387,15 +387,12 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
     }
 
-    override fun selectionPageInput(): OcrPageInput? {
+    fun selectionPageInput(): OcrPageInput? {
         return loadedPageInput
     }
 
-    fun setOcrPageIdentity(
-        chapterId: Long?,
-        pageIndex: Int,
-    ) {
-        ocrPageIdentity = chapterId?.let { ReaderOcrPageIdentity(it, pageIndex) }
+    fun setOcrPageIdentity(identity: ReaderOcrPageIdentity) {
+        ocrPageIdentity = identity
     }
 
     fun clearOcrPageIdentity() {

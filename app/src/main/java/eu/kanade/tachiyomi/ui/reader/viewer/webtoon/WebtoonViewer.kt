@@ -18,7 +18,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderActiveOcrOverlay
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderActiveOcrTapResult
-import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrPageIdentity
+import eu.kanade.tachiyomi.ui.reader.viewer.ocrPageIdentity
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSelectionCapture
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSelectionRegion
@@ -266,8 +266,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
                 val page = adapter.items
                     .getOrNull(recycler.getChildAdapterPosition(child)) as? ReaderPage
                     ?: return@mapNotNull null
-                val chapterId = page.chapter.chapter.id ?: return@mapNotNull null
-                val pageIdentity = ReaderOcrPageIdentity(chapterId, page.index)
+                val pageIdentity = page.ocrPageIdentity()
                 if (!child.matchesOcrPage(pageIdentity)) return@mapNotNull null
 
                 val sourceRect = child.sourceRectForScreenRect(intersection) ?: return@mapNotNull null
@@ -275,7 +274,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
                     page = page,
                     sourceRect = sourceRect,
                     screenRect = intersection,
-                    bitmapSource = child,
+                    pageInput = child.selectionPageInput(),
                 )
             }
             .toList()

@@ -61,14 +61,14 @@ class DictionaryImportJob(
             return Result.failure()
         }
 
-        var tempFile: File? = null
+        val archiveFile = File(context.cacheDir, "dictionary_$id.zip")
 
         return try {
-            val archiveFile = withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
                 when {
-                    urlString != null -> downloadRemoteArchive(urlString)
-                    else -> copyLocalArchive(uriString!!.toUri())
-                }.also { tempFile = it }
+                    urlString != null -> downloadRemoteArchive(urlString, archiveFile)
+                    else -> copyLocalArchive(uriString!!.toUri(), archiveFile)
+                }
             }
 
             ParcelFileDescriptor.open(archiveFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
@@ -85,14 +85,11 @@ class DictionaryImportJob(
             logImportFailure(e)
             Result.failure()
         } finally {
-            runCatching { tempFile?.delete() }
+            runCatching { archiveFile.delete() }
         }
     }
 
-    private suspend fun downloadRemoteArchive(url: String): File = withContext(Dispatchers.IO) {
-        val downloadsDir = File(context.cacheDir, "dictionary_downloads").apply { mkdirs() }
-        val destination = File(downloadsDir, "dictionary_${System.currentTimeMillis()}.zip")
-
+    private suspend fun downloadRemoteArchive(url: String, destination: File) {
         val downloader = TrustedFileDownloader(
             client = networkHelper.client,
             allowedHosts = TRUSTED_DICTIONARY_HOSTS,
@@ -100,11 +97,9 @@ class DictionaryImportJob(
         )
 
         downloader.downloadZipToFile(url = url, destination = destination) { _, _ -> }
-
-        destination
     }
 
-    private suspend fun copyLocalArchive(uri: Uri): File = withContext(Dispatchers.IO) {
+    private fun copyLocalArchive(uri: Uri, destination: File) {
         val file = UniFile.fromUri(context, uri)
             ?: throw DictionaryImportException.InvalidArchive("Failed to open dictionary file")
 
@@ -112,15 +107,11 @@ class DictionaryImportJob(
             throw DictionaryImportException.InvalidArchive("Invalid dictionary file")
         }
 
-        val cacheDir = File(context.cacheDir, "dictionary_imports").apply { mkdirs() }
-        val destination = File(cacheDir, "dictionary_${System.currentTimeMillis()}.zip")
         context.contentResolver.openInputStream(uri)?.use { input ->
             destination.outputStream().buffered().use { output ->
                 input.copyTo(output)
             }
         } ?: throw DictionaryImportException.InvalidArchive("Failed to read dictionary file")
-
-        destination
     }
 
     private suspend fun extractAndImportDictionary(

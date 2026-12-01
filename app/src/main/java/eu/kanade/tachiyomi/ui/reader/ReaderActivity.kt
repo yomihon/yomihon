@@ -97,6 +97,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrRegionSelection
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSelectionCapture
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderSelectionRegion
+import eu.kanade.tachiyomi.ui.reader.viewer.ocrPageIdentity
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.queryRangeToDisplayRange
 import eu.kanade.tachiyomi.ui.reader.viewer.searchTextForOffset
@@ -980,12 +981,7 @@ class ReaderActivity : BaseActivity() {
      * bottom menu and delegates the change to the presenter.
      */
     fun onPageSelected(page: ReaderPage) {
-        val chapterId = page.chapter.chapter.id
-        if (
-            activeOcrOverlaySession?.selection?.page?.let {
-                it.chapterId != chapterId || it.pageIndex != page.index
-            } == true
-        ) {
+        if (activeOcrOverlaySession?.selection?.page?.let { it != page.ocrPageIdentity() } == true) {
             dismissActiveOcrOverlaySession()
         }
         viewModel.onPageSelected(page)

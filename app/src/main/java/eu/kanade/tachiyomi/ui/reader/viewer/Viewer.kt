@@ -11,18 +11,14 @@ import eu.kanade.tachiyomi.data.ocr.openCroppedBitmap
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 
-interface ReaderSelectionBitmapSource {
-    fun selectionPageInput(): OcrPageInput?
-}
-
 data class ReaderSelectionCapture(
     val page: ReaderPage,
     val sourceRect: Rect,
     val screenRect: RectF,
-    val bitmapSource: ReaderSelectionBitmapSource? = null,
+    val pageInput: OcrPageInput? = null,
 ) {
     suspend fun decodeBitmap(): Bitmap? {
-        return bitmapSource?.selectionPageInput()?.openCroppedBitmap(sourceRect)
+        return pageInput?.openCroppedBitmap(sourceRect)
     }
 }
 

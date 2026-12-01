@@ -226,13 +226,13 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
                 val intersection = android.graphics.RectF(region.screenRect)
                 if (!intersection.intersect(android.graphics.RectF(childRect))) return@mapNotNull null
 
-                val page = holder.item as? ReaderPage ?: return@mapNotNull null
+                val page = holder.page
                 val sourceRect = holder.sourceRectForScreenRect(intersection) ?: return@mapNotNull null
                 ReaderSelectionCapture(
                     page = page,
                     sourceRect = sourceRect,
                     screenRect = intersection,
-                    bitmapSource = holder,
+                    pageInput = holder.selectionPageInput(),
                 )
             }
             .toList()

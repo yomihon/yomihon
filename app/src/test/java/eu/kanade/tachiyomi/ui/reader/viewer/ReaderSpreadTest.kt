@@ -1,14 +1,27 @@
 package eu.kanade.tachiyomi.ui.reader.viewer
 
+import eu.kanade.tachiyomi.ui.reader.model.InsertPage
+import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import mihon.domain.ocr.model.OcrBoundingBox
 import mihon.domain.ocr.model.OcrModel
 import mihon.domain.ocr.model.OcrPageResult
 import mihon.domain.ocr.model.OcrRegion
 import mihon.domain.ocr.model.OcrTextOrientation
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
+import tachiyomi.domain.chapter.model.Chapter
 
 class ReaderSpreadTest {
+    @Test
+    fun splitHalvesHaveDistinctOverlayIdentities() {
+        val parent = ReaderPage(3).apply { chapter = ReaderChapter(Chapter.create()) }
+        val inserted = InsertPage(parent)
+        assertEquals(parent.index, inserted.index)
+        assertNotEquals(parent.ocrPageIdentity(), inserted.ocrPageIdentity())
+    }
+
     private val spread = OcrPageResult(
         1L,
         0,

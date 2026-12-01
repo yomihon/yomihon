@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.reader.viewer
 
 import android.graphics.RectF
+import eu.kanade.tachiyomi.ui.reader.model.InsertPage
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import mihon.domain.ocr.model.OcrBoundingBox
 import mihon.domain.ocr.model.OcrTextOrientation
 import mihon.domain.ocr.model.flattenOcrTextForQuery
@@ -8,7 +10,10 @@ import mihon.domain.ocr.model.flattenOcrTextForQuery
 data class ReaderOcrPageIdentity(
     val chapterId: Long,
     val pageIndex: Int,
+    val isInsertPage: Boolean,
 )
+
+internal fun ReaderPage.ocrPageIdentity() = ReaderOcrPageIdentity(chapter.chapter.id, index, this is InsertPage)
 
 data class ReaderOcrRegionSelection(
     val page: ReaderOcrPageIdentity,

@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.ocr
 
 import android.content.Context
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 
@@ -249,7 +251,7 @@ class OcrScanManager internal constructor(
                     )
                 }
             } catch (e: CancellationException) {
-                restoreScanningChapter(chapterId)
+                withContext(NonCancellable) { restoreScanningChapter(chapterId) }
                 throw e
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e) {
@@ -410,7 +412,13 @@ class OcrScanManager internal constructor(
     private suspend fun persistQueueState(
         queueState: OcrScanQueueState,
     ) {
-        mutableQueueState.value = queueState
+        mutableQueueState.update { latest ->
+            queueState.copy(
+                activeProgress = latest.activeProgress?.takeIf {
+                    it.chapterId == queueState.activeChapterId
+                },
+            )
+        }
         store.save(queueState.toStoreSnapshot())
     }
 

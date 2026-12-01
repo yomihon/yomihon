@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.RectF
 import androidx.core.graphics.createBitmap
 import eu.kanade.tachiyomi.data.ocr.OcrPageInput
@@ -13,6 +14,7 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
+import kotlin.math.ceil
 
 internal class ReaderSelectionCropper(
     private val ocrPageSourceResolver: OcrPageSourceResolver,
@@ -48,29 +50,20 @@ internal class ReaderSelectionCropper(
             }
 
             try {
-                val minLeft = parts.minOf { it.screenRect.left }
-                val minTop = parts.minOf { it.screenRect.top }
-                val positionedParts = parts.map { part ->
-                    PositionedSelectionPart(
-                        bitmap = part.bitmap,
-                        left = part.screenRect.left - minLeft,
-                        top = part.screenRect.top - minTop,
-                    )
+                val bounds = RectF(parts.first().screenRect)
+                parts.forEach { bounds.union(it.screenRect) }
+                val scale = parts.minOf { part ->
+                    minOf(part.bitmap.width / part.screenRect.width(), part.bitmap.height / part.screenRect.height())
                 }
-                val mergedWidth = positionedParts
-                    .maxOf { it.left + it.bitmap.width }
-                    .toInt()
-                    .coerceAtLeast(1)
-                val mergedHeight = positionedParts
-                    .maxOf { it.top + it.bitmap.height }
-                    .toInt()
-                    .coerceAtLeast(1)
-                val mergedBitmap = createBitmap(mergedWidth, mergedHeight)
+                val mergedBitmap = createBitmap(
+                    ceil(bounds.width() * scale).toInt().coerceAtLeast(1),
+                    ceil(bounds.height() * scale).toInt().coerceAtLeast(1),
+                )
                 val canvas = Canvas(mergedBitmap)
-
-                positionedParts.forEach { part ->
-                    canvas.drawBitmap(part.bitmap, part.left, part.top, null)
-                }
+                canvas.scale(scale, scale)
+                canvas.translate(-bounds.left, -bounds.top)
+                val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+                parts.forEach { canvas.drawBitmap(it.bitmap, null, it.screenRect, paint) }
 
                 logcat(LogPriority.DEBUG) {
                     "Selection crop stitched bitmap size=${mergedBitmap.width}x${mergedBitmap.height}"
@@ -97,12 +90,8 @@ internal class ReaderSelectionCropper(
         val sourceRect = capture.sourceRect
         val chapter = page.chapter.chapter
 
-        capture.decodeBitmap()?.let { bitmap ->
-            logcat(LogPriority.DEBUG) {
-                "Selection crop page=${page.index} via loaded source size=${bitmap.width}x${bitmap.height}"
-            }
-            return bitmap
-        }
+        // A rendered spread has its own coordinate system. Its rectangle cannot be applied to the original file.
+        if (capture.pageInput != null) return capture.decodeBitmap()
 
         val pageInput = getPageInput(
             manga = manga,
@@ -140,10 +129,4 @@ internal class ReaderSelectionCropper(
 private data class CroppedSelectionPart(
     val bitmap: Bitmap,
     val screenRect: RectF,
-)
-
-private data class PositionedSelectionPart(
-    val bitmap: Bitmap,
-    val left: Float,
-    val top: Float,
 )

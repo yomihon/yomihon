@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import tachiyomi.domain.chapter.interactor.GetChapter
+import tachiyomi.domain.chapter.model.Chapter
 
 class OcrScanManagerTest {
 
@@ -214,6 +216,55 @@ class OcrScanManagerTest {
             fixture.manager.queueState.value.entries,
         )
         coVerify(exactly = 1) { fixture.scanner.scanChapter(eq(7L), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun progressArrivingDuringReorderIsRetained() = runTest {
+        val fixture = createFixture()
+        fixture.manager.enqueue(listOf(1, 2, 3))
+        val update = OcrChapterScanProgress(1, "manga", 1, "chapter", 2, 4)
+        var observed: OcrScanQueueState? = null
+        coEvery { fixture.scanner.scanChapter(any(), any(), any(), any(), any()) } coAnswers {
+            if (firstArg<Long>() == 1L) {
+                val progress = secondArg<(OcrChapterScanProgress) -> Unit>()
+                val reordered = object : AbstractList<Long>() {
+                    override val size = 2
+                    override fun get(index: Int): Long {
+                        // Deliver progress after the reorder has taken its queue snapshot.
+                        if (index == 0) progress(update)
+                        return 3L - index
+                    }
+                }
+                fixture.manager.reorderQueue(reordered)
+                observed = fixture.manager.queueState.value
+            }
+            true
+        }
+        fixture.manager.runPendingQueue()
+        assertEquals(listOf(1L, 3L, 2L), observed?.entries?.map { it.chapterId })
+        assertEquals(update, observed?.activeProgress)
+    }
+
+    @Test
+    fun menuActionsMoveAndCancelSingleChaptersAndSeries() = runTest {
+        val fixture = createFixture()
+        fixture.manager.enqueue(listOf(1, 2, 3, 4))
+        val getChapter = mockk<GetChapter>()
+        coEvery { getChapter.await(any()) } answers {
+            val id = firstArg<Long>()
+            Chapter.create().copy(id = id, mangaId = id % 2)
+        }
+        val actions = OcrQueueActions(fixture.manager, getChapter)
+        suspend fun check(id: Long, action: OcrQueueAction, vararg expected: Long) {
+            actions.await(id, action)
+            assertEquals(expected.toList(), fixture.manager.queueState.value.entries.map { it.chapterId })
+        }
+        check(4, OcrQueueAction.MoveToTop, 4, 1, 2, 3)
+        check(1, OcrQueueAction.MoveToBottom, 4, 2, 3, 1)
+        check(3, OcrQueueAction.MoveSeriesToTop, 3, 1, 4, 2)
+        check(1, OcrQueueAction.MoveSeriesToBottom, 4, 2, 3, 1)
+        check(4, OcrQueueAction.Cancel, 2, 3, 1)
+        check(1, OcrQueueAction.CancelSeries, 2)
     }
 
     private fun createFixture(

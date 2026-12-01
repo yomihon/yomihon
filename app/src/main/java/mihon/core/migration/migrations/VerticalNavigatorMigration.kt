@@ -22,7 +22,7 @@ class VerticalNavigatorMigration(
     override suspend fun invoke(migrationContext: MigrationContext): Boolean = withContext(Dispatchers.IO) {
         if (migrationContext.previousVersion == 24) {
             val oldVerticalNavigator = preferenceStore.getBoolean("pref_webtoon_vertical_navigator", true)
-            if (oldVerticalNavigator.get()) {
+            if (!readerPreferences.verticalNavigator.isSet() && oldVerticalNavigator.get()) {
                 readerPreferences.verticalNavigator.set(setOf(ReadingMode.WEBTOON, ReadingMode.CONTINUOUS_VERTICAL))
             }
             if (oldVerticalNavigator.isSet()) oldVerticalNavigator.delete()

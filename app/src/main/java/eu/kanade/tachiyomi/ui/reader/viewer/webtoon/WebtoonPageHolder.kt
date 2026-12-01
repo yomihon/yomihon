@@ -13,7 +13,7 @@ import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.databinding.ReaderErrorBinding
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
-import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrPageIdentity
+import eu.kanade.tachiyomi.ui.reader.viewer.ocrPageIdentity
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrRegionSelection
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
@@ -93,10 +93,9 @@ class WebtoonPageHolder(
         frame.onScaleChanged = { viewer.activity.hideMenu() }
         frame.onOcrRegionClicked = regionTap@{ tap ->
             val currentPage = page ?: return@regionTap
-            val chapterId = currentPage.chapter.chapter.id
             viewer.activity.showOcrResult(
                 ReaderOcrRegionSelection(
-                    page = ReaderOcrPageIdentity(chapterId, currentPage.index),
+                    page = currentPage.ocrPageIdentity(),
                     regionOrder = tap.regionOrder,
                     displayText = tap.displayText,
                     queryText = tap.queryText,
@@ -115,7 +114,8 @@ class WebtoonPageHolder(
     fun bind(page: ReaderPage) {
         this.page = page
         loadJob?.cancel()
-        frame.setOcrPageIdentity(page.chapter.chapter.id, page.index)
+        frame.recycle()
+        frame.setOcrPageIdentity(page.ocrPageIdentity())
         frame.setFileCropRect(null)
         frame.clearCachedOcrResult()
         loadJob = scope.launch { loadPageAndProcessStatus() }

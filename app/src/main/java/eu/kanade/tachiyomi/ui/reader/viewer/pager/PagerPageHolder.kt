@@ -13,7 +13,7 @@ import eu.kanade.tachiyomi.databinding.ReaderErrorBinding
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
-import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrPageIdentity
+import eu.kanade.tachiyomi.ui.reader.viewer.ocrPageIdentity
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderOcrRegionSelection
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
@@ -86,12 +86,11 @@ class PagerPageHolder(
     private var loadJob: Job? = null
 
     init {
-        setOcrPageIdentity(page.chapter.chapter.id, page.index)
+        setOcrPageIdentity(page.ocrPageIdentity())
         onOcrRegionClicked = regionTap@{ tap ->
-            val chapterId = page.chapter.chapter.id
             viewer.activity.showOcrResult(
                 ReaderOcrRegionSelection(
-                    page = ReaderOcrPageIdentity(chapterId, page.index),
+                    page = page.ocrPageIdentity(),
                     regionOrder = tap.regionOrder,
                     displayText = tap.displayText,
                     queryText = tap.queryText,
