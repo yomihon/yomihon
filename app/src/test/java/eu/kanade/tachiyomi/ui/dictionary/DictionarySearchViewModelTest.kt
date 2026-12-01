@@ -24,6 +24,7 @@ import mihon.domain.dictionary.audio.DictionaryAudioRepository
 import mihon.domain.dictionary.audio.DictionaryAudioResult
 import mihon.domain.dictionary.interactor.DictionaryInteractor
 import mihon.domain.dictionary.interactor.SearchDictionaryTerms
+import mihon.domain.dictionary.model.Dictionary
 import mihon.domain.dictionary.model.DictionaryTerm
 import mihon.domain.dictionary.model.DictionaryTermCard
 import mihon.domain.dictionary.model.MangaSource
@@ -49,6 +50,61 @@ class DictionarySearchViewModelTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `cached lookup clears previous badges and checks Anki again`() = runTest(dispatcher) {
+        val first = sampleTerm()
+        val second = first.copy(id = 2L, expression = "辞書", reading = "じしょ")
+        val ankiRepository = mockk<AnkiDroidRepository>()
+        val previousCheck = CompletableDeferred<Set<String>>()
+        val cachedCheck = CompletableDeferred<Set<String>>()
+        coEvery { ankiRepository.findExistingNotes(listOf(first.expression)) } returns
+            setOf(first.expression) coAndThen { previousCheck.await() }
+        coEvery { ankiRepository.findExistingNotes(listOf(second.expression)) } returns
+            emptySet() coAndThen { cachedCheck.await() }
+
+        val search = mockk<SearchDictionaryTerms>()
+        coEvery { search.findFirstWordMatch(any(), any(), any()) } coAnswers {
+            val word = firstArg<String>()
+            SearchDictionaryTerms.FirstWordMatch(word, 0, word.length)
+        }
+        coEvery { search.search(first.expression, any(), any()) } returns listOf(first)
+        coEvery { search.search(second.expression, any(), any()) } returns listOf(second)
+        coEvery { search.getTermMeta(any(), any()) } returns emptyMap()
+        val model = createModel(
+            ankiRepository = ankiRepository,
+            searchDictionaryTerms = search,
+            dictionaries = listOf(Dictionary(id = 1L, title = "Test", revision = "1", version = 3)),
+        )
+
+        model.searchFromExternal(second.expression)
+        runCurrent()
+        assertEquals(emptySet<String>(), model.state.value.existingTermExpressions)
+
+        model.searchFromExternal(first.expression)
+        runCurrent()
+        assertEquals(setOf(first.expression), model.state.value.existingTermExpressions)
+
+        model.searchFromExternal(second.expression)
+        runCurrent()
+        assertEquals(listOf(second), model.state.value.results?.items)
+        assertEquals(emptySet<String>(), model.state.value.existingTermExpressions)
+
+        cachedCheck.complete(setOf(second.expression))
+        runCurrent()
+        assertEquals(setOf(second.expression), model.state.value.existingTermExpressions)
+
+        model.searchFromExternal(first.expression)
+        runCurrent()
+        model.searchFromExternal(second.expression)
+        runCurrent()
+        previousCheck.complete(setOf(first.expression))
+        advanceUntilIdle()
+
+        assertEquals(setOf(second.expression), model.state.value.existingTermExpressions)
+        coVerify(exactly = 1) { search.search(second.expression, any(), any()) }
+        coVerify(exactly = 3) { ankiRepository.findExistingNotes(listOf(second.expression)) }
     }
 
     @Test
@@ -184,10 +240,11 @@ class DictionarySearchViewModelTest {
         dictionaryAudioRepository: DictionaryAudioRepository = mockk(relaxed = true),
         dictionaryAudioPlayer: DictionaryAudioPlayer = mockk(relaxed = true),
         ankiPreferences: AnkiDroidPreferences = AnkiDroidPreferences(InMemoryPreferenceStore()),
+        searchDictionaryTerms: SearchDictionaryTerms = mockk(relaxed = true),
+        dictionaries: List<Dictionary> = emptyList(),
     ): DictionarySearchViewModel {
         val dictionaryInteractor = mockk<DictionaryInteractor>()
-        val searchDictionaryTerms = mockk<SearchDictionaryTerms>(relaxed = true)
-        coEvery { dictionaryInteractor.getAllDictionaries() } returns emptyList()
+        coEvery { dictionaryInteractor.getAllDictionaries() } returns dictionaries
 
         return DictionarySearchViewModel(
             searchDictionaryTerms = searchDictionaryTerms,

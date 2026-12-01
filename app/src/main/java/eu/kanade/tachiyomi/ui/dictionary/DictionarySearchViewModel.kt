@@ -183,48 +183,35 @@ class DictionarySearchViewModel(
 
                 val cacheKey = "$word|${enabledDictionaryIds.joinToString(",")}|${parserLanguage.name}"
 
-                // Check cache before searching
                 val cachedEntry = searchCache[cacheKey]
-                if (cachedEntry != null) {
+                val entry = if (cachedEntry != null) {
                     logcat(LogPriority.DEBUG) { "Using cached results for: $word" }
-                    mutableState.update {
-                        it.copy(
-                            results = SearchResults(
-                                query = query,
-                                highlightRange = rangeStart to rangeEnd,
-                                items = cachedEntry.results,
-                                termMetaMap = cachedEntry.termMetaMap,
-                            ),
-                            isSearching = false,
-                            hasSearched = true,
-                        )
+                    cachedEntry
+                } else {
+                    val items = searchDictionaryTerms.search(word, enabledDictionaryIds, parserLanguage)
+                    val expressions = items.map { it.expression }.distinct()
+                    val termMetaMap = searchDictionaryTerms.getTermMeta(expressions, enabledDictionaryIds)
+                    SearchCacheEntry(items, termMetaMap).also {
+                        searchCache[cacheKey] = it
                     }
-                    return@launch
                 }
 
-                // Fetch term results and meta (frequency data) for all results
-                val items = searchDictionaryTerms.search(word, enabledDictionaryIds, parserLanguage)
-                val expressions = items.map { it.expression }.distinct()
-                val termMetaMap = searchDictionaryTerms.getTermMeta(expressions, enabledDictionaryIds)
-
-                searchCache[cacheKey] = SearchCacheEntry(items, termMetaMap)
-
+                val results = SearchResults(
+                    query = query,
+                    highlightRange = rangeStart to rangeEnd,
+                    items = entry.results,
+                    termMetaMap = entry.termMetaMap,
+                )
                 mutableState.update {
                     it.copy(
-                        results = SearchResults(
-                            query = query,
-                            highlightRange = rangeStart to rangeEnd,
-                            items = items,
-                            termMetaMap = termMetaMap,
-                        ),
+                        results = results,
                         isSearching = false,
                         hasSearched = true,
                         existingTermExpressions = emptySet(),
                     )
                 }
 
-                // Proactively check which result expressions already exist in AnkiDroid
-                checkExistingNotesInBackground(items.map { it.expression }.distinct())
+                checkExistingNotesInBackground(results)
             } catch (e: Exception) {
                 mutableState.update { it.copy(isSearching = false) }
                 _events.send(Event.ShowError(UiMessage.Resource(MR.strings.dictionary_search_failed)))
@@ -232,11 +219,17 @@ class DictionarySearchViewModel(
         }
     }
 
-    private fun checkExistingNotesInBackground(expressions: List<String>) {
+    private fun checkExistingNotesInBackground(results: SearchResults) {
         viewModelScope.launch {
-            val existing = findExistingAnkiNotes(expressions)
+            val existing = findExistingAnkiNotes(results.items.map { it.expression }.distinct())
             if (existing.isNotEmpty()) {
-                mutableState.update { it.copy(existingTermExpressions = existing) }
+                mutableState.update {
+                    if (it.results === results) {
+                        it.copy(existingTermExpressions = it.existingTermExpressions + existing)
+                    } else {
+                        it
+                    }
+                }
             }
         }
     }
