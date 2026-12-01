@@ -29,6 +29,7 @@ data class DictionaryTermCard(
     val glossaryAll: String = "",
     /** Per-dictionary glossary HTML, keyed by dictionary title */
     val glossaryByDictionary: Map<String, String> = emptyMap(),
+    val mangaSource: MangaSource? = null,
 ) {
     /**
      * Get the value for a given app field name.
@@ -63,6 +64,8 @@ data class DictionaryTermCard(
     }
 }
 
+data class MangaSource(val title: String, val chapter: String?)
+
 /**
  * Creates a [DictionaryTermCard] from a group of terms sharing the same expression+reading.
  *
@@ -85,6 +88,7 @@ fun createGroupedTermCard(
     freqAvgValue: String = "",
     freqLowestValue: String = "",
     singleFreqValues: Map<Long, String> = emptyMap(),
+    mangaSource: MangaSource? = null,
 ): DictionaryTermCard {
     val cardTags = buildSet {
         add("yomihon")
@@ -111,6 +115,7 @@ fun createGroupedTermCard(
         freqLowestValue = freqLowestValue,
         singleFreqValues = singleFreqValues,
         tags = cardTags,
+        mangaSource = mangaSource,
     )
 }
 

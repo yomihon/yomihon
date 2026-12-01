@@ -123,6 +123,7 @@ import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import mihon.domain.dictionary.model.DictionaryTerm
+import mihon.domain.dictionary.model.MangaSource
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -216,7 +217,10 @@ class ReaderActivity : BaseActivity() {
     private sealed interface SelectionAction {
         data object ProcessOcr : SelectionAction
 
-        data class ExportImageToAnki(val terms: List<DictionaryTerm>) : SelectionAction
+        data class ExportImageToAnki(
+            val terms: List<DictionaryTerm>,
+            val mangaSource: MangaSource?,
+        ) : SelectionAction
     }
 
     private fun resetOcrDrag() {
@@ -556,11 +560,11 @@ class ReaderActivity : BaseActivity() {
                             ) {
                                 withContext(Dispatchers.Main) {
                                     dismissActiveOcrOverlaySession()
-                                    enterImageExportSelectionMode(terms)
+                                    enterImageExportSelectionMode(terms, dialog.mangaSource)
                                 }
                             } else {
                                 val uri = viewModel.getCurrentPageUri()
-                                dictionarySearchViewModel.addGroupToAnki(terms, uri)
+                                dictionarySearchViewModel.addGroupToAnki(terms, uri, dialog.mangaSource)
                             }
                         }
                     },
@@ -1000,18 +1004,18 @@ class ReaderActivity : BaseActivity() {
     ) {
         when (val action = selectionAction) {
             SelectionAction.ProcessOcr -> captureRegionForOcr(rect)
-            is SelectionAction.ExportImageToAnki -> captureRegionForAnkiExport(rect, action.terms)
+            is SelectionAction.ExportImageToAnki -> captureRegionForAnkiExport(rect, action)
         }
     }
 
     private fun captureRegionForAnkiExport(
         rect: android.graphics.RectF,
-        terms: List<DictionaryTerm>,
+        action: SelectionAction.ExportImageToAnki,
     ) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val croppedBitmap = requireCurrentSelectionBitmap(
-                    rect = rect,
+                    captures = resolveSelectionCaptures(rect),
                     failureLogMessage = "Selected reader region unavailable for Anki export",
                     failureMessageRes = MR.strings.error_anki_image_fail,
                 ) ?: return@launch
@@ -1024,7 +1028,7 @@ class ReaderActivity : BaseActivity() {
                             location = eu.kanade.tachiyomi.data.saver.Location.Cache,
                         ),
                     )
-                    dictionarySearchViewModel.addGroupToAnki(terms, uri)
+                    dictionarySearchViewModel.addGroupToAnki(action.terms, uri, action.mangaSource)
                 } finally {
                     if (!croppedBitmap.isRecycled) {
                         croppedBitmap.recycle()
@@ -1045,14 +1049,16 @@ class ReaderActivity : BaseActivity() {
     ) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
+                val captures = resolveSelectionCaptures(rect)
+                val chapterId = captures.map { it.page.chapter.chapter.id }.distinct().singleOrNull()
                 val croppedBitmap = requireCurrentSelectionBitmap(
-                    rect = rect,
+                    captures = captures,
                     failureLogMessage = "Selected reader region unavailable for OCR",
                     failureMessageRes = MR.strings.warn_ocr_image_decode,
                 ) ?: return@launch
 
                 // The ViewModel takes ownership of the bitmap for OCR processing.
-                viewModel.processOcrRegion(croppedBitmap)
+                viewModel.processOcrRegion(croppedBitmap, chapterId)
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Failed to capture selected reader region for OCR" }
                 withContext(Dispatchers.Main) {
@@ -1064,11 +1070,12 @@ class ReaderActivity : BaseActivity() {
     }
 
     private suspend fun requireCurrentSelectionBitmap(
-        rect: android.graphics.RectF,
+        captures: List<ReaderSelectionCapture>,
         failureLogMessage: String,
         failureMessageRes: StringResource,
     ): Bitmap? {
-        val croppedBitmap = cropCurrentSelectionBitmap(rect)
+        val manga = viewModel.manga ?: throw IllegalStateException("Manga unavailable")
+        val croppedBitmap = selectionBitmapCropper.cropSelectionBitmap(manga, captures)
         if (croppedBitmap != null) {
             return croppedBitmap
         }
@@ -1079,14 +1086,6 @@ class ReaderActivity : BaseActivity() {
             toast(failureMessageRes)
         }
         return null
-    }
-
-    private suspend fun cropCurrentSelectionBitmap(
-        rect: android.graphics.RectF,
-    ): Bitmap? {
-        val captures = resolveSelectionCaptures(rect)
-        val manga = viewModel.manga ?: throw IllegalStateException("Manga unavailable")
-        return selectionBitmapCropper.cropSelectionBitmap(manga, captures)
     }
 
     private suspend fun resolveSelectionCaptures(
@@ -1129,6 +1128,7 @@ class ReaderActivity : BaseActivity() {
         viewModel.showOcrResult(
             queryText = selection.queryText,
             origin = ReaderViewModel.OcrResultOrigin.CachedPageTap,
+            chapterId = selection.page.chapterId,
             initialSearchText = searchTextForOffset(selection.queryText, selection.initialSelectionOffset),
         )
     }
@@ -1239,8 +1239,8 @@ class ReaderActivity : BaseActivity() {
         enterSelectionMode()
     }
 
-    private fun enterImageExportSelectionMode(terms: List<DictionaryTerm>) {
-        selectionAction = SelectionAction.ExportImageToAnki(terms)
+    private fun enterImageExportSelectionMode(terms: List<DictionaryTerm>, mangaSource: MangaSource?) {
+        selectionAction = SelectionAction.ExportImageToAnki(terms, mangaSource)
         enterSelectionMode()
     }
 

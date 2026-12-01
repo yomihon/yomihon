@@ -170,6 +170,14 @@ object SettingsAnkiScreen : SearchableSettings {
             ),
         )
 
+        items.add(
+            Preference.PreferenceItem.SwitchPreference(
+                preference = remember(viewModel) { viewModel.mangaSourceTagsPreference() },
+                title = stringResource(MR.strings.anki_manga_source_tags),
+                subtitle = stringResource(MR.strings.anki_manga_source_tags_summary),
+            ),
+        )
+
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.anki_deck_note_config),
             preferenceItems = items.toImmutableList(),

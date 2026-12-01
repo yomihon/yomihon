@@ -217,6 +217,10 @@ class AnkiSettingsViewModel(
         return ankiDroidPreferences.additionalTag()
     }
 
+    fun mangaSourceTagsPreference(): Preference<Boolean> {
+        return ankiDroidPreferences.mangaSourceTags()
+    }
+
     fun audioPrefillPreference(): Preference<Boolean> {
         return ankiDroidPreferences.dictionaryAudioPrefill()
     }

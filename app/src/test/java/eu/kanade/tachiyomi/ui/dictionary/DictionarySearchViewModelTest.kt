@@ -26,6 +26,7 @@ import mihon.domain.dictionary.interactor.DictionaryInteractor
 import mihon.domain.dictionary.interactor.SearchDictionaryTerms
 import mihon.domain.dictionary.model.DictionaryTerm
 import mihon.domain.dictionary.model.DictionaryTermCard
+import mihon.domain.dictionary.model.MangaSource
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -112,10 +113,12 @@ class DictionarySearchViewModelTest {
             dictionaryAudioPlayer = player,
         )
 
-        model.addGroupToAnki(listOf(sampleTerm()))
+        val mangaSource = MangaSource("よつばと！", "第12話")
+        model.addGroupToAnki(listOf(sampleTerm()), mangaSource = mangaSource)
         advanceUntilIdle()
 
         assertEquals(audio.file.absolutePath, capturedCard?.audio)
+        assertEquals(mangaSource, capturedCard?.mangaSource)
         coVerify(exactly = 1) { repository.fetchAudio("日本語", "にほんご") }
     }
 

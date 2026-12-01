@@ -1209,6 +1209,8 @@
     <string name="anki_note_type_name">Note type name</string>
     <string name="anki_additional_tag">Additional tags</string>
     <string name="anki_additional_tag_summary">Add tags to every new card created by Yomihon (separated by spaces or commas)</string>
+    <string name="anki_manga_source_tags">Tag manga source</string>
+    <string name="anki_manga_source_tags_summary">Add the manga title and chapter as nested tags on cards exported from the reader</string>
     <string name="anki_media_settings">Media</string>
     <string name="anki_dictionary_audio_prefill">Prefill dictionary audio</string>
     <string name="anki_dictionary_audio_prefill_summary">Attach fetched dictionary audio to Anki exports when available</string>

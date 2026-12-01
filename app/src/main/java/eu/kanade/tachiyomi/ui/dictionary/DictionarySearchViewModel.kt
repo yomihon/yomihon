@@ -34,6 +34,7 @@ import mihon.domain.dictionary.interactor.SearchDictionaryTerms
 import mihon.domain.dictionary.model.Dictionary
 import mihon.domain.dictionary.model.DictionaryTerm
 import mihon.domain.dictionary.model.DictionaryTermMeta
+import mihon.domain.dictionary.model.MangaSource
 import mihon.domain.dictionary.model.buildGlossaryHtmlBundle
 import mihon.domain.dictionary.model.createGroupedTermCard
 import mihon.domain.dictionary.service.toHtml
@@ -244,7 +245,7 @@ class DictionarySearchViewModel(
         mutableState.update { it.copy(selectedTerm = term) }
     }
 
-    fun addGroupToAnki(terms: List<DictionaryTerm>, pictureUri: Uri? = null) {
+    fun addGroupToAnki(terms: List<DictionaryTerm>, pictureUri: Uri? = null, mangaSource: MangaSource? = null) {
         if (terms.isEmpty()) return
         viewModelScope.launch {
             try {
@@ -312,6 +313,7 @@ class DictionarySearchViewModel(
                     freqAvgValue = avgFreq,
                     freqLowestValue = minFreq,
                     singleFreqValues = singleFreqValues,
+                    mangaSource = mangaSource,
                 )
 
                 handleAnkiResult(addDictionaryCard(card), expression)

@@ -1,5 +1,7 @@
 package mihon.data.ankidroid
 
+import mihon.domain.dictionary.model.DictionaryTermCard
+import mihon.domain.dictionary.model.MangaSource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -68,6 +70,53 @@ class AnkiDroidRepositoryImplTest {
         assertEquals(tags, addAdditionalAnkiTag(tags, ""))
         assertEquals(tags, addAdditionalAnkiTag(tags, ",,,   ,,,"))
         assertEquals(tags, addAdditionalAnkiTag(tags, "\"\" \"  \" :::"))
+    }
+
+    @Test
+    fun `buildAnkiTags adds manga and chapter tags alongside existing tags`() {
+        val card = DictionaryTermCard(
+            expression = "読む",
+            reading = "よむ",
+            tags = setOf("yomihon", "jmdict"),
+            mangaSource = MangaSource(" よつばと！　\"Manga, Title\"::Extra\u0000 ", "第 12.5 話"),
+        )
+
+        assertEquals(
+            setOf(
+                "yomihon",
+                "jmdict",
+                "mining",
+                "yomihon::よつばと！_Manga_Title_Extra",
+                "yomihon::よつばと！_Manga_Title_Extra::第_12.5_話",
+            ),
+            buildAnkiTags(card, "mining", includeMangaSource = true),
+        )
+    }
+
+    @Test
+    fun `buildAnkiTags skips source tags when disabled or unavailable`() {
+        val card = DictionaryTermCard(
+            expression = "読む",
+            reading = "よむ",
+            tags = setOf("yomihon"),
+            mangaSource = MangaSource("よつばと！", "第12話"),
+        )
+        val expected = setOf("yomihon", "mining")
+
+        assertEquals(expected, buildAnkiTags(card, "mining", includeMangaSource = false))
+        assertEquals(expected, buildAnkiTags(card.copy(mangaSource = null), "mining", includeMangaSource = true))
+    }
+
+    @Test
+    fun `buildAnkiTags adds only the manga tag when the chapter is unavailable`() {
+        val card = DictionaryTermCard(
+            expression = "読む",
+            reading = "よむ",
+            tags = setOf("yomihon"),
+            mangaSource = MangaSource("よつばと！", "\":: \u0000"),
+        )
+
+        assertEquals(setOf("yomihon", "yomihon::よつばと！"), buildAnkiTags(card, "", includeMangaSource = true))
     }
 
     @Test

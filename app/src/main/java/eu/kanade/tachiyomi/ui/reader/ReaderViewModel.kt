@@ -81,6 +81,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
+import mihon.domain.dictionary.model.MangaSource
 import mihon.domain.ocr.exception.OcrException
 import mihon.domain.ocr.interactor.OcrProcessor
 import mihon.domain.ocr.model.flattenOcrTextForQuery
@@ -999,7 +1000,7 @@ class ReaderViewModel(
         mutableState.update { it.copy(ocrSelectionMode = false) }
     }
 
-    fun processOcrRegion(bitmap: Bitmap) {
+    fun processOcrRegion(bitmap: Bitmap, chapterId: Long?) {
         viewModelScope.launch(Dispatchers.IO) {
             mutableState.update { it.copy(isProcessingOcr = true, ocrSelectionMode = false) }
             try {
@@ -1010,6 +1011,7 @@ class ReaderViewModel(
                         showOcrResult(
                             queryText = queryText,
                             origin = OcrResultOrigin.ManualSelection,
+                            chapterId = chapterId,
                         )
                         mutableState.update { it.copy(isProcessingOcr = false) }
                     } else {
@@ -1054,10 +1056,18 @@ class ReaderViewModel(
     fun showOcrResult(
         queryText: String,
         origin: OcrResultOrigin,
+        chapterId: Long?,
         initialSearchText: String = queryText,
     ) {
+        val source = manga?.let { manga ->
+            val chapter = chapterId?.let { id ->
+                chapterList.find { it.chapter.id == id }?.chapter?.name?.takeIf { it.isNotBlank() }
+                    ?: "chapter-$id"
+            }
+            MangaSource(title = manga.title, chapter = chapter)
+        }
         mutableState.update {
-            it.copy(dialog = Dialog.OcrResult(queryText, origin, initialSearchText))
+            it.copy(dialog = Dialog.OcrResult(queryText, origin, initialSearchText, source))
         }
     }
 
@@ -1255,6 +1265,7 @@ class ReaderViewModel(
             val queryText: String,
             val origin: OcrResultOrigin,
             val initialSearchText: String,
+            val mangaSource: MangaSource?,
         ) : Dialog
     }
 
