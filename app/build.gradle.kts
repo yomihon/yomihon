@@ -38,7 +38,7 @@ android {
         applicationId = "app.yomihon"
 
         versionCode = 29
-        versionName = "0.4.4"
+        versionName = "0.5.0"
 
         buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
